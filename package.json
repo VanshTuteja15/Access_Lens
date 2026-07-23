@@ -1,0 +1,9 @@
+{
+  "name": "accesslens",
+  "private": true,
+  "scripts": {
+    "api": "npm run dev --prefix apps/api",
+    "mobile": "npm run start --prefix apps/mobile",
+    "web": "npm run web --prefix apps/mobile"
+  }
+}
