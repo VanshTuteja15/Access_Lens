@@ -1,4 +1,12 @@
 import {
+  createUserWithEmailAndPassword,
+  onIdTokenChanged,
+  signInWithEmailAndPassword,
+  signOut as firebaseSignOut,
+  updateProfile,
+  type User,
+} from "firebase/auth";
+import {
   createContext,
   useCallback,
   useContext,
@@ -7,15 +15,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import * as api from "./api";
-import { secureStore } from "./storage";
+import { auth } from "./firebase";
 import type { AuthUser } from "./types";
 
-const TOKEN_KEY = "auth.token";
-const USER_KEY = "auth.user";
-
 interface AuthState {
-  /** True until the stored session has been read from disk. */
+  /** True until the initial auth state has been resolved. */
   loading: boolean;
   user: AuthUser | null;
   token: string | null;
@@ -26,87 +30,96 @@ interface AuthState {
 
 const AuthContext = createContext<AuthState | null>(null);
 
+function toAuthUser(user: User): AuthUser {
+  return {
+    id: user.uid,
+    email: user.email ?? "",
+    displayName: user.displayName,
+    createdAt: user.metadata.creationTime ?? new Date().toISOString(),
+  };
+}
+
+function friendlyError(err: unknown, fallback: string): Error {
+  const message = err instanceof Error ? err.message : fallback;
+  // Firebase errors read like "Firebase: Error (auth/invalid-credential)." — strip the wrapper.
+  const match = /auth\/([a-z-]+)/.exec(message);
+  if (!match) return new Error(message);
+  const messages: Record<string, string> = {
+    "invalid-credential": "Incorrect email or password.",
+    "email-already-in-use": "An account with that email already exists.",
+    "invalid-email": "Enter a valid email address.",
+    "weak-password": "Password must be at least 8 characters.",
+    "too-many-requests": "Too many attempts. Try again in a moment.",
+  };
+  return new Error(messages[match[1]] ?? message);
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
 
-  const persist = useCallback(
-    async (nextToken: string, nextUser: AuthUser) => {
-      setToken(nextToken);
-      setUser(nextUser);
-      await secureStore.setItem(TOKEN_KEY, nextToken);
-      await secureStore.setItem(USER_KEY, JSON.stringify(nextUser));
+  useEffect(() => {
+    let cancelled = false;
+
+    // Fires on sign-in/out and whenever Firebase silently refreshes the ID
+    // token, so `token` always reflects a currently-valid credential.
+    const unsubscribe = onIdTokenChanged(auth, async (firebaseUser) => {
+      if (cancelled) return;
+      if (!firebaseUser) {
+        setUser(null);
+        setToken(null);
+        setLoading(false);
+        return;
+      }
+      const idToken = await firebaseUser.getIdToken();
+      if (cancelled) return;
+      setUser(toAuthUser(firebaseUser));
+      setToken(idToken);
+      setLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, []);
+
+  const signIn = useCallback(async (email: string, password: string) => {
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+    } catch (err) {
+      throw friendlyError(err, "Sign in failed");
+    }
+  }, []);
+
+  const signUp = useCallback(
+    async (email: string, password: string, displayName?: string) => {
+      try {
+        const credential = await createUserWithEmailAndPassword(auth, email, password);
+        if (displayName) {
+          await updateProfile(credential.user, { displayName });
+          // updateProfile mutates the user object locally but — unlike
+          // sign-in/out or a token refresh — doesn't re-fire
+          // onIdTokenChanged, so the listener's earlier snapshot (captured
+          // with displayName: null right after account creation) would
+          // otherwise stick around until the next silent token refresh.
+          setUser(toAuthUser(credential.user));
+        }
+      } catch (err) {
+        throw friendlyError(err, "Sign up failed");
+      }
     },
     [],
   );
 
-  const clear = useCallback(async () => {
-    setToken(null);
-    setUser(null);
-    await secureStore.removeItem(TOKEN_KEY);
-    await secureStore.removeItem(USER_KEY);
+  const signOut = useCallback(async () => {
+    await firebaseSignOut(auth);
   }, []);
 
-  // Restore the session on launch. The cached user renders immediately; the
-  // token is then revalidated so a revoked or expired session signs out.
-  useEffect(() => {
-    let cancelled = false;
-
-    (async () => {
-      const storedToken = await secureStore.getItem(TOKEN_KEY);
-      const storedUser = await secureStore.getItem(USER_KEY);
-      if (cancelled) return;
-
-      if (!storedToken) {
-        setLoading(false);
-        return;
-      }
-
-      if (storedUser) {
-        try {
-          setUser(JSON.parse(storedUser) as AuthUser);
-          setToken(storedToken);
-        } catch {
-          // Corrupt cache — the /auth/me call below decides.
-        }
-      }
-      setLoading(false);
-
-      try {
-        const fresh = await api.fetchMe(storedToken);
-        if (!cancelled) await persist(storedToken, fresh);
-      } catch (err) {
-        // Only sign out on an explicit rejection. A network failure means the
-        // API is unreachable, not that the session is invalid.
-        const status = (err as { status?: number }).status;
-        if (!cancelled && (status === 401 || status === 403)) {
-          await clear();
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [persist, clear]);
-
   const value = useMemo<AuthState>(
-    () => ({
-      loading,
-      user,
-      token,
-      async signIn(email, password) {
-        const res = await api.signIn(email, password);
-        await persist(res.token, res.user);
-      },
-      async signUp(email, password, displayName) {
-        const res = await api.signUp(email, password, displayName);
-        await persist(res.token, res.user);
-      },
-      signOut: clear,
-    }),
-    [loading, user, token, persist, clear],
+    () => ({ loading, user, token, signIn, signUp, signOut }),
+    [loading, user, token, signIn, signUp, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

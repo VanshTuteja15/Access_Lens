@@ -1,10 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Alert, Image, Pressable, ScrollView, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "../../components/ui/Button";
 import { Card, SectionLabel } from "../../components/ui/Card";
 import { IssueCard } from "../../components/IssueCard";
+import { confirmDestructive } from "../../lib/confirm";
 import { formatScanTimestamp, issueCountLabel } from "../../lib/issueMeta";
 import { useScans } from "../../lib/scans";
 import { colors } from "../../lib/theme";
@@ -33,17 +34,17 @@ export default function ReportScreen() {
   const hasIssues = report.issues.length > 0;
 
   function confirmDelete() {
-    Alert.alert("Delete Scan", "Remove this scan from History?", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: async () => {
+    confirmDestructive({
+      title: "Delete Scan",
+      message: "Remove this scan from History?",
+      confirmLabel: "Delete",
+      onConfirm: () => {
+        void (async () => {
           await remove(report.id);
           router.back();
-        },
+        })();
       },
-    ]);
+    });
   }
 
   return (

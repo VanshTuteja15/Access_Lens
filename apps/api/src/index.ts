@@ -6,7 +6,6 @@ import { type AuthedRequest, isAuthConfigured, requireAuth } from "./auth.js";
 import { getCachedReport } from "./cache.js";
 import { getNvidiaApiKey, isNvidiaKeyConfigured } from "./nvidiaKeys.js";
 import { analyzeImage } from "./pipeline/analyze.js";
-import { authRouter } from "./routes/authRoutes.js";
 import type { ContrastStandard, ScanSource } from "./types/report.js";
 
 const app = express();
@@ -30,8 +29,6 @@ app.get("/health", (_req, res) => {
     mode: key ? "live" : "demo",
   });
 });
-
-app.use("/auth", authRouter);
 
 app.get("/reports/:id", requireAuth, (req, res) => {
   const report = getCachedReport(req.params.id);
@@ -87,8 +84,8 @@ app.listen(port, "0.0.0.0", () => {
   console.log(`Design Lens API listening on http://0.0.0.0:${port}`);
   if (!isAuthConfigured()) {
     console.warn(
-      "[Design Lens] JWT_SECRET is missing or too short — sign-in and /analyze will return errors. " +
-        "Add a 32+ character JWT_SECRET to apps/api/.env.",
+      "[Design Lens] FIREBASE_PROJECT_ID / FIREBASE_CLIENT_EMAIL / FIREBASE_PRIVATE_KEY are missing — sign-in and /analyze will return errors. " +
+        "Add them to apps/api/.env (see Project Settings → Service Accounts in Firebase).",
     );
   }
 });

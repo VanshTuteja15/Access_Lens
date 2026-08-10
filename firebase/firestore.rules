@@ -1,0 +1,13 @@
+rules_version = '2';
+
+// Paste this into Firebase Console → Firestore Database → Rules → Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Scan history lives at users/{uid}/scans/{scanId}. Scoping by uid in
+    // the path (rather than a userId field + query) means every read/write
+    // is a direct ownership check — no composite indexes needed.
+    match /users/{uid}/scans/{scanId} {
+      allow read, write, delete: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

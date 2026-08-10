@@ -1,6 +1,6 @@
 import Constants from "expo-constants";
 import { Platform } from "react-native";
-import type { AuthUser, ContrastStandard, Report } from "./types";
+import type { ContrastStandard, Report } from "./types";
 
 const API_PORT = Number(process.env.EXPO_PUBLIC_API_PORT ?? 3001) || 3001;
 
@@ -82,65 +82,6 @@ async function errorFromResponse(
   const err = new Error(message) as Error & { status?: number };
   err.status = response.status;
   return err;
-}
-
-/* ------------------------------------------------------------------ *
- * Auth
- * ------------------------------------------------------------------ */
-
-export interface AuthResponse {
-  token: string;
-  expiresAt: string;
-  user: AuthUser;
-}
-
-async function postJson<T>(path: string, body: unknown): Promise<T> {
-  const base = getApiUrl();
-  let response: Response;
-  try {
-    response = await fetch(`${base}${path}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-  } catch {
-    throw new Error(networkErrorMessage(base));
-  }
-
-  if (!response.ok) throw await errorFromResponse(response, "Request failed");
-  return (await response.json()) as T;
-}
-
-export function signUp(
-  email: string,
-  password: string,
-  displayName?: string,
-): Promise<AuthResponse> {
-  return postJson<AuthResponse>("/auth/signup", {
-    email,
-    password,
-    displayName,
-  });
-}
-
-export function signIn(email: string, password: string): Promise<AuthResponse> {
-  return postJson<AuthResponse>("/auth/login", { email, password });
-}
-
-/** Confirms a stored token is still valid on app launch. */
-export async function fetchMe(token: string): Promise<AuthUser> {
-  const base = getApiUrl();
-  let response: Response;
-  try {
-    response = await fetch(`${base}/auth/me`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-  } catch {
-    throw new Error(networkErrorMessage(base));
-  }
-  if (!response.ok) throw await errorFromResponse(response, "Session check failed");
-  const data = (await response.json()) as { user: AuthUser };
-  return data.user;
 }
 
 /* ------------------------------------------------------------------ *

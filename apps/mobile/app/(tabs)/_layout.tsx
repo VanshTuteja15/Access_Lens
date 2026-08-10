@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
-import { Alert, Platform, Pressable, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
+import { confirmDestructive } from "../../lib/confirm";
 import { useScans } from "../../lib/scans";
 import { colors } from "../../lib/theme";
 
@@ -12,10 +13,12 @@ function HistoryHeaderRight() {
       accessibilityLabel="Clear all history"
       disabled={records.length === 0}
       onPress={() =>
-        Alert.alert("Clear History", "Delete every saved scan? This can’t be undone.", [
-          { text: "Cancel", style: "cancel" },
-          { text: "Clear All", style: "destructive", onPress: () => void clearAll() },
-        ])
+        confirmDestructive({
+          title: "Clear History",
+          message: "Delete every saved scan? This can’t be undone.",
+          confirmLabel: "Clear All",
+          onConfirm: () => void clearAll(),
+        })
       }
       hitSlop={8}
       className="mr-4"

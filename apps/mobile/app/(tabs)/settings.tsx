@@ -1,8 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { Card, SectionLabel } from "../../components/ui/Card";
 import { NavRow, ReadOnlyRow, SwitchRow } from "../../components/ui/SettingRow";
 import { useAuth } from "../../lib/auth";
+import { confirmDestructive } from "../../lib/confirm";
 import { CONTRAST_STANDARD_LABEL, useSettings } from "../../lib/settings";
 import { colors } from "../../lib/theme";
 import type { ContrastStandard } from "../../lib/types";
@@ -63,10 +64,12 @@ export default function SettingsScreen() {
   const { settings, update } = useSettings();
 
   function confirmSignOut() {
-    Alert.alert("Sign Out", "You’ll need to sign in again to run new scans.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Sign Out", style: "destructive", onPress: () => void signOut() },
-    ]);
+    confirmDestructive({
+      title: "Sign Out",
+      message: "You’ll need to sign in again to run new scans.",
+      confirmLabel: "Sign Out",
+      onConfirm: () => void signOut(),
+    });
   }
 
   return (
