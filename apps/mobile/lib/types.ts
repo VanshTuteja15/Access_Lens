@@ -1,6 +1,7 @@
 export type IssueCategory = "contrast" | "textSize" | "layout" | "altText";
 export type Severity = "high" | "medium" | "low";
 export type ScanSource = "camera" | "upload";
+export type ContrastStandard = "AA" | "AAA";
 
 export interface Region {
   x: number;
@@ -23,6 +24,7 @@ export interface Issue {
 
 export interface Report {
   id: string;
+  title: string;
   createdAt: string;
   source: ScanSource;
   scores: {
@@ -31,13 +33,21 @@ export interface Report {
     overall: number;
   };
   wcagReference: string;
+  contrastStandard: ContrastStandard;
   issues: Issue[];
   partial?: boolean;
   partialReason?: string;
 }
 
-/** Client-held session: report + local image for overlays */
+/** A Report plus the on-device image it was produced from. */
 export interface ScanSession {
   report: Report;
   localImageUri: string;
+}
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  displayName: string | null;
+  createdAt: string;
 }

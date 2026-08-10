@@ -7,3 +7,4 @@ apps/mobile/.env
 *.log
 .DS_Store
 apps/mobile/.expo/
+data/

@@ -2,7 +2,11 @@ import "react-native-gesture-handler";
 import "../global.css";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Appearance, Platform, StyleSheet } from "react-native";
+import { ActivityIndicator, Appearance, Platform, StyleSheet, View } from "react-native";
+import { AuthProvider, useAuth } from "../lib/auth";
+import { ScansProvider } from "../lib/scans";
+import { SettingsProvider } from "../lib/settings";
+import { colors } from "../lib/theme";
 
 // NativeWind / RN web: avoid "dark mode is type media" crash
 if (Platform.OS === "web") {
@@ -13,32 +17,60 @@ if (Platform.OS === "web") {
   Appearance.setColorScheme?.("light");
 }
 
-export default function RootLayout() {
+const screenOptions = {
+  headerStyle: { backgroundColor: colors.header },
+  headerTintColor: colors.brand,
+  headerTitleStyle: { fontWeight: "700" as const },
+  headerShadowVisible: false,
+  contentStyle: { backgroundColor: colors.canvas },
+};
+
+function RootNavigator() {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <View className="flex-1 items-center justify-center bg-surface-canvas">
+        <ActivityIndicator size="large" color={colors.brand} />
+      </View>
+    );
+  }
+
   return (
-    <>
-      <StatusBar style="dark" />
-      <Stack
-        screenOptions={{
-          headerStyle: { backgroundColor: "#F5F5F5" },
-          headerTintColor: "#0F2A2E",
-          headerTitleStyle: { fontWeight: "600" },
-          contentStyle: { backgroundColor: "#F5F5F5" },
-        }}
-      >
+    <Stack screenOptions={screenOptions}>
+      <Stack.Protected guard={Boolean(user)}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="permissions" options={{ title: "Permissions" }} />
-        <Stack.Screen name="upload" options={{ title: "Upload" }} />
         <Stack.Screen
           name="capture-confirm"
           options={{ title: "Confirm photo" }}
         />
         <Stack.Screen
           name="analyzing"
-          options={{ title: "Analyzing", headerBackVisible: false }}
+          options={{
+            title: "Analyzing",
+            headerBackVisible: false,
+            gestureEnabled: false,
+          }}
         />
-        <Stack.Screen name="report/[id]" options={{ title: "Report" }} />
-        <Stack.Screen name="issue/[id]" options={{ title: "Issue" }} />
-      </Stack>
-    </>
+        <Stack.Screen name="report/[id]" options={{ headerShown: false }} />
+      </Stack.Protected>
+      <Stack.Protected guard={!user}>
+        <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+        <Stack.Screen name="sign-up" options={{ headerShown: false }} />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <AuthProvider>
+      <SettingsProvider>
+        <ScansProvider>
+          <StatusBar style="dark" />
+          <RootNavigator />
+        </ScansProvider>
+      </SettingsProvider>
+    </AuthProvider>
   );
 }

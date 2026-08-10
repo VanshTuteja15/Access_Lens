@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 export type IssueCategory = "contrast" | "textSize" | "layout" | "altText";
 export type Severity = "high" | "medium" | "low";
 export type ScanSource = "camera" | "upload";
+export type ContrastStandard = "AA" | "AAA";
 
 export interface Region {
   x: number;
@@ -31,10 +32,13 @@ export interface ReportScores {
 
 export interface Report {
   id: string;
+  /** Human-readable label derived from the scanned text, e.g. "Menu - Cafe Luna". */
+  title: string;
   createdAt: string;
   source: ScanSource;
   scores: ReportScores;
   wcagReference: string;
+  contrastStandard: ContrastStandard;
   issues: Issue[];
   partial?: boolean;
   partialReason?: string;

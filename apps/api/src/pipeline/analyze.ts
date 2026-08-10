@@ -1,24 +1,38 @@
 import sharp from "sharp";
 import { cacheReport } from "../cache.js";
 import { isNvidiaKeyConfigured } from "../nvidiaKeys.js";
-import type { Report, ScanSource } from "../types/report.js";
+import type {
+  ContrastStandard,
+  Report,
+  ScanSource,
+} from "../types/report.js";
 import { newScanId } from "../types/report.js";
 import { contrastScoreFromSignals, scoreContrast } from "./contrast.js";
 import { buildMeasuredIssues } from "./explainer.js";
 import { extractTextRegions } from "./ocr.js";
-import {
-  readabilityScoreFromSignals,
-  scoreTextSize,
-} from "./textSize.js";
+import { deriveScanTitle } from "./title.js";
+import { readabilityScoreFromSignals, scoreTextSize } from "./textSize.js";
+
+/** WCAG minimum contrast for normal-size text. */
+function thresholdFor(standard: ContrastStandard): number {
+  if (standard === "AAA") {
+    return Number(process.env.CONTRAST_AAA_NORMAL ?? 7);
+  }
+  return Number(process.env.CONTRAST_AA_NORMAL ?? 4.5);
+}
 
 export async function analyzeImage(opts: {
   buffer: Buffer;
   mimeType: string;
   source: ScanSource;
+  contrastStandard?: ContrastStandard;
 }): Promise<Report> {
   const started = Date.now();
+  const contrastStandard: ContrastStandard = opts.contrastStandard ?? "AA";
+  const contrastThreshold = thresholdFor(contrastStandard);
+
   console.log(
-    `[AccessLens] /analyze start source=${opts.source} bytes=${opts.buffer.length}`,
+    `[Design Lens] /analyze start source=${opts.source} bytes=${opts.buffer.length} standard=${contrastStandard}`,
   );
 
   const meta = await sharp(opts.buffer).metadata();
@@ -36,7 +50,7 @@ export async function analyzeImage(opts: {
     height,
   );
   console.log(
-    `[AccessLens] text source=${textSource} detections=${detections.length}`,
+    `[Design Lens] text source=${textSource} detections=${detections.length}`,
   );
 
   const contrastSignals = await scoreContrast(
@@ -44,6 +58,7 @@ export async function analyzeImage(opts: {
     detections,
     width,
     height,
+    contrastThreshold,
   );
   const textSizeSignals = scoreTextSize(detections);
 
@@ -57,12 +72,14 @@ export async function analyzeImage(opts: {
     contrastSignals,
     textSizeSignals,
     extraIssues,
+    contrastThreshold,
   );
 
   const overall = Math.round(contrastScore * 0.5 + readabilityScore * 0.5);
 
   const report: Report = {
     id: newScanId(),
+    title: deriveScanTitle(detections, opts.source),
     createdAt: new Date().toISOString(),
     source: opts.source,
     scores: {
@@ -70,7 +87,8 @@ export async function analyzeImage(opts: {
       readability: readabilityScore,
       overall,
     },
-    wcagReference: "AA (guidance)",
+    wcagReference: `${contrastStandard} (guidance)`,
+    contrastStandard,
     issues,
     ...(!isNvidiaKeyConfigured()
       ? {
@@ -89,7 +107,7 @@ export async function analyzeImage(opts: {
 
   cacheReport(report);
   console.log(
-    `[AccessLens] /analyze done in ${Date.now() - started}ms — ${issues.length} issues, overall=${overall}`,
+    `[Design Lens] /analyze done in ${Date.now() - started}ms — ${issues.length} issues, overall=${overall}`,
   );
   return report;
 }

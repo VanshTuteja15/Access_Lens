@@ -2,10 +2,12 @@ import "dotenv/config";
 import cors from "cors";
 import express from "express";
 import multer from "multer";
+import { type AuthedRequest, isAuthConfigured, requireAuth } from "./auth.js";
 import { getCachedReport } from "./cache.js";
 import { getNvidiaApiKey, isNvidiaKeyConfigured } from "./nvidiaKeys.js";
 import { analyzeImage } from "./pipeline/analyze.js";
-import type { ScanSource } from "./types/report.js";
+import { authRouter } from "./routes/authRoutes.js";
+import type { ContrastStandard, ScanSource } from "./types/report.js";
 
 const app = express();
 const upload = multer({
@@ -20,15 +22,18 @@ app.get("/health", (_req, res) => {
   const key = Boolean(getNvidiaApiKey());
   res.json({
     ok: true,
-    service: "accesslens-api",
+    service: "designlens-api",
     nvidiaConfigured: isNvidiaKeyConfigured(),
     llamaConfigured: key,
+    authConfigured: isAuthConfigured(),
     pipeline: "ocr-nim (nemotron/paddle) → llama fallback → local contrast/text-size",
     mode: key ? "live" : "demo",
   });
 });
 
-app.get("/reports/:id", (req, res) => {
+app.use("/auth", authRouter);
+
+app.get("/reports/:id", requireAuth, (req, res) => {
   const report = getCachedReport(req.params.id);
   if (!report) {
     res.status(404).json({ error: "Report not found or expired from cache." });
@@ -37,38 +42,53 @@ app.get("/reports/:id", (req, res) => {
   res.json(report);
 });
 
-app.post("/analyze", upload.single("image"), async (req, res) => {
-  try {
-    if (!req.file) {
-      res.status(400).json({ error: "Missing image file field 'image'." });
-      return;
-    }
+app.post(
+  "/analyze",
+  requireAuth,
+  upload.single("image"),
+  async (req: AuthedRequest, res) => {
+    try {
+      if (!req.file) {
+        res.status(400).json({ error: "Missing image file field 'image'." });
+        return;
+      }
 
-    const mime = req.file.mimetype;
-    if (!["image/jpeg", "image/png", "image/webp", "image/jpg"].includes(mime)) {
-      res.status(400).json({
-        error: "Unsupported image type. Use PNG or JPG under 8 MB.",
+      const mime = req.file.mimetype;
+      if (!["image/jpeg", "image/png", "image/webp", "image/jpg"].includes(mime)) {
+        res.status(400).json({
+          error: "Unsupported image type. Use PNG or JPG under 8 MB.",
+        });
+        return;
+      }
+
+      const source = (req.body?.source === "camera" ? "camera" : "upload") as ScanSource;
+      const contrastStandard = (
+        req.body?.contrastStandard === "AAA" ? "AAA" : "AA"
+      ) as ContrastStandard;
+
+      const report = await analyzeImage({
+        buffer: req.file.buffer,
+        mimeType: mime === "image/jpg" ? "image/jpeg" : mime,
+        source,
+        contrastStandard,
       });
-      return;
+
+      res.json(report);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Analysis failed";
+      console.error(err);
+      res.status(502).json({ error: message });
     }
-
-    const source = (req.body?.source === "camera" ? "camera" : "upload") as ScanSource;
-
-    const report = await analyzeImage({
-      buffer: req.file.buffer,
-      mimeType: mime === "image/jpg" ? "image/jpeg" : mime,
-      source,
-    });
-
-    res.json(report);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Analysis failed";
-    console.error(err);
-    res.status(502).json({ error: message });
-  }
-});
+  },
+);
 
 const port = Number(process.env.PORT ?? 3001);
 app.listen(port, "0.0.0.0", () => {
-  console.log(`AccessLens API listening on http://0.0.0.0:${port}`);
+  console.log(`Design Lens API listening on http://0.0.0.0:${port}`);
+  if (!isAuthConfigured()) {
+    console.warn(
+      "[Design Lens] JWT_SECRET is missing or too short — sign-in and /analyze will return errors. " +
+        "Add a 32+ character JWT_SECRET to apps/api/.env.",
+    );
+  }
 });

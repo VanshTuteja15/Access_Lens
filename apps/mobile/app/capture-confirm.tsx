@@ -1,46 +1,47 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Image, Text, View } from "react-native";
-import { PrimaryButton } from "../components/PrimaryButton";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Button } from "../components/ui/Button";
 
 export default function CaptureConfirmScreen() {
   const router = useRouter();
-  const { uri } = useLocalSearchParams<{ uri: string }>();
+  const { uri, source } = useLocalSearchParams<{
+    uri: string;
+    source: "camera" | "upload";
+  }>();
 
   if (!uri) {
     return (
-      <View className="flex-1 items-center justify-center bg-brand-canvas px-5">
-        <Text className="text-brand-dark">No photo found.</Text>
+      <SafeAreaView className="flex-1 items-center justify-center bg-surface-canvas px-5">
+        <Text className="text-ink">No photo found.</Text>
         <View className="mt-4">
-          <PrimaryButton title="Back to Scan" onPress={() => router.replace("/scan")} />
+          <Button title="Back to Scan" onPress={() => router.replace("/")} />
         </View>
-      </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <View className="flex-1 bg-brand-canvas px-5 pt-4">
+    <SafeAreaView className="flex-1 bg-surface-canvas px-5 pt-4">
       <Image
         source={{ uri }}
         accessibilityLabel="Captured photo ready to analyze"
-        className="h-80 w-full rounded-xl"
+        className="h-80 w-full rounded-2xl bg-surface-mint"
         resizeMode="contain"
       />
       <View className="mt-6 gap-3">
-        <PrimaryButton
+        <Button
           title="Analyze"
+          icon="sparkles-outline"
           onPress={() =>
             router.push({
               pathname: "/analyzing",
-              params: { uri, source: "camera" },
+              params: { uri, source: source ?? "upload" },
             })
           }
         />
-        <PrimaryButton
-          title="Retake"
-          variant="secondary"
-          onPress={() => router.replace("/scan")}
-        />
+        <Button title="Retake" variant="secondary" onPress={() => router.replace("/")} />
       </View>
-    </View>
+    </SafeAreaView>
   );
 }

@@ -91,8 +91,9 @@ export async function scoreContrast(
   detections: OcrDetection[],
   imageWidth: number,
   imageHeight: number,
+  threshold?: number,
 ): Promise<ContrastSignal[]> {
-  const aaNormal = Number(process.env.CONTRAST_AA_NORMAL ?? 4.5);
+  const aaNormal = threshold ?? Number(process.env.CONTRAST_AA_NORMAL ?? 4.5);
   const signals: ContrastSignal[] = [];
 
   const image = sharp(imageBuffer);

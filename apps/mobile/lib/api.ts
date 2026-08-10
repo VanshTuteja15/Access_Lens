@@ -1,6 +1,6 @@
 import Constants from "expo-constants";
 import { Platform } from "react-native";
-import type { Report } from "./types";
+import type { AuthUser, ContrastStandard, Report } from "./types";
 
 const API_PORT = Number(process.env.EXPO_PUBLIC_API_PORT ?? 3001) || 3001;
 
@@ -55,17 +55,102 @@ function resolveApiUrl(): string {
 }
 
 /** Resolve on each call so a Metro reload after Wi‑Fi change picks up the new host. */
-function apiBase(): string {
+export function getApiUrl(): string {
   return resolveApiUrl();
 }
 
-function guessMime(uri: string, name: string): string {
-  const fromName = name.split(".").pop()?.toLowerCase();
-  const fromUri = uri.split("?")[0]?.split(".").pop()?.toLowerCase();
-  const ext = fromName || fromUri;
+function networkErrorMessage(base: string): string {
+  return (
+    `Can't reach the Design Lens API at ${base}. ` +
+    (Platform.OS !== "web"
+      ? "Phone and PC must be on the same Wi‑Fi. Restart Expo after switching networks so Metro picks up the new IP, and keep the API on 0.0.0.0:3001."
+      : "Start the API with: cd apps/api && npm run dev")
+  );
+}
+
+async function errorFromResponse(
+  response: Response,
+  fallback: string,
+): Promise<Error> {
+  let message = `${fallback} (${response.status})`;
+  try {
+    const data = (await response.json()) as { error?: string };
+    if (data.error) message = data.error;
+  } catch {
+    // Non-JSON body — keep the status-code message.
+  }
+  const err = new Error(message) as Error & { status?: number };
+  err.status = response.status;
+  return err;
+}
+
+/* ------------------------------------------------------------------ *
+ * Auth
+ * ------------------------------------------------------------------ */
+
+export interface AuthResponse {
+  token: string;
+  expiresAt: string;
+  user: AuthUser;
+}
+
+async function postJson<T>(path: string, body: unknown): Promise<T> {
+  const base = getApiUrl();
+  let response: Response;
+  try {
+    response = await fetch(`${base}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error(networkErrorMessage(base));
+  }
+
+  if (!response.ok) throw await errorFromResponse(response, "Request failed");
+  return (await response.json()) as T;
+}
+
+export function signUp(
+  email: string,
+  password: string,
+  displayName?: string,
+): Promise<AuthResponse> {
+  return postJson<AuthResponse>("/auth/signup", {
+    email,
+    password,
+    displayName,
+  });
+}
+
+export function signIn(email: string, password: string): Promise<AuthResponse> {
+  return postJson<AuthResponse>("/auth/login", { email, password });
+}
+
+/** Confirms a stored token is still valid on app launch. */
+export async function fetchMe(token: string): Promise<AuthUser> {
+  const base = getApiUrl();
+  let response: Response;
+  try {
+    response = await fetch(`${base}/auth/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch {
+    throw new Error(networkErrorMessage(base));
+  }
+  if (!response.ok) throw await errorFromResponse(response, "Session check failed");
+  const data = (await response.json()) as { user: AuthUser };
+  return data.user;
+}
+
+/* ------------------------------------------------------------------ *
+ * Analyze
+ * ------------------------------------------------------------------ */
+
+function guessMime(uri: string): string {
+  const ext = uri.split("?")[0]?.split(".").pop()?.toLowerCase();
   if (ext === "png") return "image/png";
   if (ext === "webp") return "image/webp";
-  if (ext === "jpg" || ext === "jpeg") return "image/jpeg";
   return "image/jpeg";
 }
 
@@ -79,9 +164,8 @@ function fileNameFromUri(uri: string, mime: string): string {
 async function appendImageFile(
   form: FormData,
   uri: string,
-  source: "camera" | "upload",
 ): Promise<void> {
-  const mime = guessMime(uri, uri);
+  const mime = guessMime(uri);
   const name = fileNameFromUri(uri, mime);
 
   if (Platform.OS === "web") {
@@ -91,72 +175,48 @@ async function appendImageFile(
       throw new Error("Could not read the selected image in the browser.");
     }
     const blob = await response.blob();
-    const type = blob.type || mime;
-    form.append("image", new File([blob], name, { type }));
+    form.append("image", new File([blob], name, { type: blob.type || mime }));
   } else {
-    form.append("image", {
-      uri,
-      name,
-      type: mime,
-    } as unknown as Blob);
+    form.append("image", { uri, name, type: mime } as unknown as Blob);
   }
-
-  form.append("source", source);
 }
 
-export async function analyzeImage(
-  uri: string,
-  source: "camera" | "upload",
-): Promise<Report> {
+export async function analyzeImage(opts: {
+  uri: string;
+  source: "camera" | "upload";
+  token: string;
+  contrastStandard: ContrastStandard;
+}): Promise<Report> {
   const form = new FormData();
-  await appendImageFile(form, uri, source);
+  await appendImageFile(form, opts.uri);
+  form.append("source", opts.source);
+  form.append("contrastStandard", opts.contrastStandard);
 
   const controller = new AbortController();
-  const timeoutMs = 120_000;
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const timer = setTimeout(() => controller.abort(), 120_000);
+  const base = getApiUrl();
 
-  const base = apiBase();
-  if (__DEV__) {
-    console.log(`[AccessLens] POST ${base}/analyze`);
-  }
+  if (__DEV__) console.log(`[Design Lens] POST ${base}/analyze`);
 
   let response: Response;
   try {
     response = await fetch(`${base}/analyze`, {
       method: "POST",
       body: form,
+      headers: { Authorization: `Bearer ${opts.token}` },
       signal: controller.signal,
     });
   } catch (err) {
     if (err instanceof Error && err.name === "AbortError") {
       throw new Error(
-        "Analysis timed out after 2 minutes. The Llama call may be slow or rate-limited — try again with a smaller image.",
+        "Analysis timed out after 2 minutes. The vision model may be slow or rate-limited — try again with a smaller image.",
       );
     }
-    throw new Error(
-      `Network request failed. Is the API running at ${base}? ` +
-        (Platform.OS !== "web"
-          ? "Phone and PC must be on the same Wi‑Fi. Restart Expo after switching networks so Metro picks up the new IP. Keep the API on 0.0.0.0:3001."
-          : "Start the API with: cd apps/api && npm run dev"),
-    );
+    throw new Error(networkErrorMessage(base));
   } finally {
     clearTimeout(timer);
   }
 
-  if (!response.ok) {
-    let message = `Analyze failed (${response.status})`;
-    try {
-      const data = (await response.json()) as { error?: string };
-      if (data.error) message = data.error;
-    } catch {
-      // ignore
-    }
-    throw new Error(message);
-  }
-
+  if (!response.ok) throw await errorFromResponse(response, "Analyze failed");
   return (await response.json()) as Report;
-}
-
-export function getApiUrl(): string {
-  return apiBase();
 }

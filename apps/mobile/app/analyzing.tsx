@@ -1,12 +1,15 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
-import { PrimaryButton } from "../components/PrimaryButton";
+import { Button } from "../components/ui/Button";
 import { analyzeImage } from "../lib/api";
-import { setScanSession } from "../lib/session";
+import { useAuth } from "../lib/auth";
+import { useScans } from "../lib/scans";
+import { useSettings } from "../lib/settings";
+import { colors } from "../lib/theme";
 
 const STEPS = [
-  "Sending image to AccessLens…",
+  "Sending image to Design Lens…",
   "Llama is reading the text…",
   "Scoring contrast & readability…",
 ];
@@ -19,10 +22,17 @@ export default function AnalyzingScreen() {
   }>();
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const { token } = useAuth();
+  const { settings } = useSettings();
+  const { setCurrent, save } = useScans();
 
   useEffect(() => {
     if (!uri) {
       setError("Missing image.");
+      return;
+    }
+    if (!token) {
+      setError("Sign in to continue.");
       return;
     }
 
@@ -43,9 +53,17 @@ export default function AnalyzingScreen() {
 
     (async () => {
       try {
-        const report = await analyzeImage(imageUri, source ?? "upload");
+        const report = await analyzeImage({
+          uri: imageUri,
+          source: source ?? "upload",
+          token,
+          contrastStandard: settings.contrastStandard,
+        });
         if (cancelled) return;
-        setScanSession({ report, localImageUri: imageUri });
+        setCurrent({ report, localImageUri: imageUri });
+        if (settings.saveToHistory) {
+          await save(report, imageUri);
+        }
         router.replace(`/report/${report.id}`);
       } catch (err) {
         if (cancelled) return;
@@ -59,17 +77,17 @@ export default function AnalyzingScreen() {
       cancelled = true;
       clearInterval(tick);
     };
-  }, [uri, source, router]);
+  }, [uri, source, router, token, settings.contrastStandard, settings.saveToHistory, setCurrent, save]);
 
   if (error) {
     return (
-      <View className="flex-1 justify-center bg-brand-canvas px-5">
-        <Text className="text-lg font-semibold text-brand-dark">
+      <View className="flex-1 justify-center bg-surface-canvas px-5">
+        <Text className="text-[18px] font-semibold text-ink">
           Analysis didn’t finish
         </Text>
-        <Text className="mt-2 text-base text-brand-muted">{error}</Text>
+        <Text className="mt-2 text-[15px] text-ink-muted">{error}</Text>
         <View className="mt-6 gap-3">
-          <PrimaryButton
+          <Button
             title="Try again"
             onPress={() => {
               setError(null);
@@ -80,31 +98,23 @@ export default function AnalyzingScreen() {
               });
             }}
           />
-          <PrimaryButton
-            title="New scan"
-            variant="secondary"
-            onPress={() => router.replace("/")}
-          />
+          <Button title="New scan" variant="secondary" onPress={() => router.replace("/")} />
         </View>
       </View>
     );
   }
 
   return (
-    <View className="flex-1 items-center justify-center bg-brand-canvas px-5">
-      <ActivityIndicator size="large" color="#0B6E6E" />
+    <View className="flex-1 items-center justify-center bg-surface-canvas px-5">
+      <ActivityIndicator size="large" color={colors.brand} />
       <Text
-        className="mt-6 text-center text-base text-brand-dark"
+        className="mt-6 text-center text-[16px] text-ink"
         accessibilityLiveRegion="polite"
       >
         {STEPS[step]}
       </Text>
       <View className="mt-8 w-full max-w-sm">
-        <PrimaryButton
-          title="Cancel"
-          variant="secondary"
-          onPress={() => router.replace("/")}
-        />
+        <Button title="Cancel" variant="secondary" onPress={() => router.replace("/")} />
       </View>
     </View>
   );
