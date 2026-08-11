@@ -28,3 +28,18 @@ export function confirmDestructive({
     { text: confirmLabel, style: "destructive", onPress: onConfirm },
   ]);
 }
+
+/**
+ * Same web/native split as confirmDestructive, for a plain informational
+ * popup (no cancel) — e.g. surfacing a validation or request error, or
+ * confirming success before running a follow-up action (onDismiss) once the
+ * user taps OK.
+ */
+export function alertMessage(title: string, message: string, onDismiss?: () => void): void {
+  if (Platform.OS === "web") {
+    window.alert(`${title}\n\n${message}`);
+    onDismiss?.();
+    return;
+  }
+  Alert.alert(title, message, onDismiss ? [{ text: "OK", onPress: onDismiss }] : undefined);
+}

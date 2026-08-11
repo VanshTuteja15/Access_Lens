@@ -1,10 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
+import { Button } from "../../components/ui/Button";
 import { Card, SectionLabel } from "../../components/ui/Card";
+import { Field } from "../../components/ui/Field";
 import { NavRow, ReadOnlyRow, SwitchRow } from "../../components/ui/SettingRow";
 import { useAuth } from "../../lib/auth";
-import { confirmDestructive } from "../../lib/confirm";
+import { alertMessage, confirmDestructive } from "../../lib/confirm";
+import { isValidPassword, PASSWORD_HINT } from "../../lib/password";
 import { CONTRAST_STANDARD_LABEL, useSettings } from "../../lib/settings";
 import { colors } from "../../lib/theme";
 import type { ContrastStandard } from "../../lib/types";
@@ -63,10 +66,10 @@ function ContrastStandardRow({
 export default function SettingsScreen() {
   const { user, signOut, resetPassword } = useAuth();
   const { settings, update } = useSettings();
-  const [resetStatus, setResetStatus] = useState<{
-    type: "success" | "error";
-    message: string;
-  } | null>(null);
+  const [showResetForm, setShowResetForm] = useState(false);
+  const [oldPassword, setOldPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [resetting, setResetting] = useState(false);
 
   function confirmSignOut() {
@@ -78,22 +81,40 @@ export default function SettingsScreen() {
     });
   }
 
+  function toggleResetForm() {
+    setOldPassword("");
+    setNewPassword("");
+    setConfirmPassword("");
+    setShowResetForm((open) => !open);
+  }
+
   async function handleResetPassword() {
-    if (!user?.email || resetting) return;
+    if (resetting) return;
+
+    if (newPassword !== confirmPassword) {
+      alertMessage("Passwords don't match", "New password and confirm password must be the same.");
+      return;
+    }
+    if (!isValidPassword(newPassword)) {
+      alertMessage("Password too weak", PASSWORD_HINT);
+      return;
+    }
+
     setResetting(true);
-    setResetStatus(null);
     try {
-      await resetPassword(user.email);
-      setResetStatus({
-        type: "success",
-        message: `Reset email sent to ${user.email}.`,
+      await resetPassword(oldPassword, newPassword);
+      setOldPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setShowResetForm(false);
+      alertMessage("Password Updated", "Your password has been changed. Please sign in again.", () => {
+        void signOut();
       });
     } catch (err) {
-      setResetStatus({
-        type: "error",
-        message:
-          err instanceof Error ? err.message : "Couldn't send reset email.",
-      });
+      alertMessage(
+        "Couldn't update password",
+        err instanceof Error ? err.message : "Something went wrong.",
+      );
     } finally {
       setResetting(false);
     }
@@ -109,8 +130,9 @@ export default function SettingsScreen() {
         <ReadOnlyRow label="Email Address" value={user?.email ?? ""} />
         <Divider />
         <NavRow
-          label={resetting ? "Sending…" : "Reset Password"}
-          onPress={handleResetPassword}
+          label="Reset Password"
+          icon={showResetForm ? "chevron-down" : "chevron-forward"}
+          onPress={toggleResetForm}
         />
         <Divider />
         <NavRow
@@ -121,14 +143,36 @@ export default function SettingsScreen() {
           last
         />
       </Card>
-      {resetStatus && (
-        <Text
-          className={`mt-2 px-1 text-[13px] ${
-            resetStatus.type === "success" ? "text-brand-mid" : "text-danger"
-          }`}
-        >
-          {resetStatus.message}
-        </Text>
+      {showResetForm && (
+        <View className="mt-3 rounded-2xl bg-white p-4">
+          <Field
+            label="Old Password"
+            value={oldPassword}
+            onChangeText={setOldPassword}
+            secureTextEntry
+            autoCapitalize="none"
+          />
+          <Field
+            label="New Password"
+            value={newPassword}
+            onChangeText={setNewPassword}
+            secureTextEntry
+            autoCapitalize="none"
+            hint={PASSWORD_HINT}
+          />
+          <Field
+            label="Confirm New Password"
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
+            secureTextEntry
+            autoCapitalize="none"
+          />
+          <Button
+            title="Update Password"
+            onPress={handleResetPassword}
+            loading={resetting}
+          />
+        </View>
       )}
 
       <SectionLabel title="Scanning" />

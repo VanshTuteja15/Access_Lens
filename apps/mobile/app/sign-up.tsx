@@ -12,6 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "../components/ui/Button";
 import { Field } from "../components/ui/Field";
 import { useAuth } from "../lib/auth";
+import { isValidPassword, PASSWORD_HINT } from "../lib/password";
 import { colors } from "../lib/theme";
 
 export default function SignUpScreen() {
@@ -78,7 +79,7 @@ export default function SignUpScreen() {
             onChangeText={setPassword}
             secureTextEntry
             autoComplete="password-new"
-            hint="At least 8 characters."
+            hint={PASSWORD_HINT}
             placeholder="••••••••"
           />
 
@@ -94,7 +95,7 @@ export default function SignUpScreen() {
           <Button
             title="Create Account"
             loading={loading}
-            disabled={!email || password.length < 8}
+            disabled={!email || !isValidPassword(password)}
             onPress={() => void onSubmit()}
           />
 

@@ -1,9 +1,11 @@
 import {
   createUserWithEmailAndPassword,
+  EmailAuthProvider,
   onIdTokenChanged,
-  sendPasswordResetEmail,
+  reauthenticateWithCredential,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
+  updatePassword,
   updateProfile,
   type User,
 } from "firebase/auth";
@@ -27,7 +29,7 @@ interface AuthState {
   signIn(email: string, password: string): Promise<void>;
   signUp(email: string, password: string, displayName?: string): Promise<void>;
   signOut(): Promise<void>;
-  resetPassword(email: string): Promise<void>;
+  resetPassword(oldPassword: string, newPassword: string): Promise<void>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -50,9 +52,9 @@ function friendlyError(err: unknown, fallback: string): Error {
     "invalid-credential": "Incorrect email or password.",
     "email-already-in-use": "An account with that email already exists.",
     "invalid-email": "Enter a valid email address.",
-    "weak-password": "Password must be at least 8 characters.",
+    "weak-password": "Password must be at least 8 characters and include a special character.",
     "too-many-requests": "Too many attempts. Try again in a moment.",
-    "user-not-found": "No account found with that email.",
+    "requires-recent-login": "Please sign out and sign back in, then try again.",
   };
   return new Error(messages[match[1]] ?? message);
 }
@@ -124,11 +126,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await firebaseSignOut(auth);
   }, []);
 
-  const resetPassword = useCallback(async (email: string) => {
+  // Simple direct reset: test accounts use throwaway emails that can't
+  // receive real mail, so this sets the password on the current session
+  // instead of the usual email-link flow. Swap to sendPasswordResetEmail
+  // once accounts use real inboxes. The old password is verified via
+  // Firebase re-authentication before the new one is set.
+  const resetPassword = useCallback(async (oldPassword: string, newPassword: string) => {
+    const current = auth.currentUser;
+    if (!current?.email) throw new Error("You must be signed in to reset your password.");
     try {
-      await sendPasswordResetEmail(auth, email);
+      const credential = EmailAuthProvider.credential(current.email, oldPassword);
+      await reauthenticateWithCredential(current, credential);
     } catch (err) {
-      throw friendlyError(err, "Couldn't send reset email");
+      const message = err instanceof Error ? err.message : "";
+      if (/auth\/(invalid-credential|wrong-password)/.test(message)) {
+        throw new Error("Your current password is incorrect.");
+      }
+      throw friendlyError(err, "Couldn't verify current password");
+    }
+    try {
+      await updatePassword(current, newPassword);
+    } catch (err) {
+      throw friendlyError(err, "Couldn't reset password");
     }
   }, []);
 
