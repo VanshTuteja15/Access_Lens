@@ -39,7 +39,7 @@ export default function SignUpScreen() {
         <ScrollView contentContainerClassName="flex-1 justify-center px-6" keyboardShouldPersistTaps="handled">
           <View className="mb-8 items-center">
             <Ionicons name="eye-outline" size={32} color={colors.brand} />
-            <Text className="mt-2 text-[26px] font-bold text-brand">Design Lens</Text>
+            <Text className="mt-2 text-[26px] font-bold text-brand">Access Lens</Text>
             <Text className="mt-1 text-[15px] text-ink-muted">Create an account to get started</Text>
           </View>
 

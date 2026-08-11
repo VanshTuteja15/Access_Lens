@@ -73,7 +73,7 @@ export default function ScanScreen() {
       <ScrollView contentContainerClassName="px-5 pb-8" showsVerticalScrollIndicator={false}>
         <View className="mt-3 flex-row items-center gap-2">
           <Ionicons name="eye-outline" size={26} color={colors.brand} />
-          <Text className="text-[26px] font-bold text-brand">Design Lens</Text>
+          <Text className="text-[26px] font-bold text-brand">Access Lens</Text>
         </View>
 
         <View className="mt-5">
