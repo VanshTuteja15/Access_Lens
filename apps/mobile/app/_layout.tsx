@@ -2,7 +2,13 @@ import "react-native-gesture-handler";
 import "../global.css";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ActivityIndicator, Appearance, Platform, StyleSheet, View } from "react-native";
+import {
+  ActivityIndicator,
+  Appearance,
+  Platform,
+  StyleSheet,
+  View,
+} from "react-native";
 import { AuthProvider, useAuth } from "../lib/auth";
 import { ScansProvider } from "../lib/scans";
 import { SettingsProvider } from "../lib/settings";
@@ -54,6 +60,7 @@ function RootNavigator() {
         />
         <Stack.Screen name="report/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="issue/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="permissions" options={{ headerShown: false }} />
         <Stack.Screen
           name="share"
           options={{ headerShown: false, presentation: "modal" }}

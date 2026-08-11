@@ -51,7 +51,8 @@ export function relativeTime(iso: string, now = new Date()): string {
 
   const minutes = Math.floor(diffMs / 60_000);
   if (minutes < 1) return "Just now";
-  if (minutes < 60) return `${minutes} ${minutes === 1 ? "minute" : "minutes"} ago`;
+  if (minutes < 60)
+    return `${minutes} ${minutes === 1 ? "minute" : "minutes"} ago`;
 
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours} ${hours === 1 ? "hour" : "hours"} ago`;

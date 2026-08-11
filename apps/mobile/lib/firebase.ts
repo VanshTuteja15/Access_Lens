@@ -3,6 +3,9 @@ import { getApp, getApps, initializeApp } from "firebase/app";
 // @ts-expect-error — getReactNativePersistence exists at runtime (Metro resolves the
 // package's "react-native" export condition) but the `firebase` wrapper's exports map
 // resolves `types` before that condition, so tsc can't see it. Known firebase-js-sdk gap.
+// prettier-ignore — the directive above only suppresses the next line, so this
+// import has to stay on one line or the error escapes onto the specifier.
+// prettier-ignore
 import { getReactNativePersistence, initializeAuth, getAuth, type Auth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 import { Platform } from "react-native";
@@ -30,6 +33,8 @@ const app = getApps().length ? getApp() : initializeApp(config);
 export const auth: Auth =
   Platform.OS === "web"
     ? getAuth(app)
-    : initializeAuth(app, { persistence: getReactNativePersistence(AsyncStorage) });
+    : initializeAuth(app, {
+        persistence: getReactNativePersistence(AsyncStorage),
+      });
 
 export const db = getFirestore(app);

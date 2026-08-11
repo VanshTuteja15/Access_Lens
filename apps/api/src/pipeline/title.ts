@@ -40,7 +40,8 @@ export function deriveScanTitle(
       return b.region.h > a.region.h ? b : a;
     });
 
-    const title = best.text.length > 42 ? `${best.text.slice(0, 41)}…` : best.text;
+    const title =
+      best.text.length > 42 ? `${best.text.slice(0, 41)}…` : best.text;
     return title;
   }
 

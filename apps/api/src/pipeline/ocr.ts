@@ -1,5 +1,5 @@
-import sharp from "sharp";
 import { getNvidiaApiKey, isOcrKeyConfigured } from "../nvidiaKeys.js";
+import { prepareImage } from "./imagePrep.js";
 import type { OcrDetection, Region } from "../types/report.js";
 
 export interface TextExtractionResult {
@@ -56,7 +56,12 @@ export async function extractTextRegions(
     };
   }
 
-  const ocrError = await tryNemotronOcr(imageBuffer, mimeType, imageWidth, imageHeight);
+  const ocrError = await tryNemotronOcr(
+    imageBuffer,
+    mimeType,
+    imageWidth,
+    imageHeight,
+  );
   if (ocrError.detections.length > 0) {
     return { ...ocrError, source: "ocr-nim" };
   }
@@ -177,8 +182,7 @@ async function runLlamaTextExtraction(
     process.env.NVIDIA_CHAT_URL ??
     "https://integrate.api.nvidia.com/v1/chat/completions";
   const model =
-    process.env.NVIDIA_EXPLAINER_MODEL ??
-    "meta/llama-3.2-11b-vision-instruct";
+    process.env.NVIDIA_EXPLAINER_MODEL ?? "meta/llama-3.2-11b-vision-instruct";
 
   const prepared = await prepareImage(
     imageBuffer,
@@ -227,7 +231,9 @@ async function runLlamaTextExtraction(
 
     if (!response.ok) {
       const body = await response.text();
-      throw new Error(`Llama failed (${response.status}): ${body.slice(0, 300)}`);
+      throw new Error(
+        `Llama failed (${response.status}): ${body.slice(0, 300)}`,
+      );
     }
 
     const json = (await response.json()) as {
@@ -256,20 +262,6 @@ async function runLlamaTextExtraction(
     clearTimeout(timer);
   }
 }
-
-async function prepareImage(buffer: Buffer, maxEdge: number): Promise<Buffer> {
-  return sharp(buffer)
-    .rotate()
-    .resize({
-      width: maxEdge,
-      height: maxEdge,
-      fit: "inside",
-      withoutEnlargement: true,
-    })
-    .jpeg({ quality: 75 })
-    .toBuffer();
-}
-
 function parseOcrNimResponse(
   json: unknown,
   imageWidth: number,
@@ -370,9 +362,16 @@ function parseLlamaDetections(content: string): OcrDetection[] {
   const quotes = [...cleaned.matchAll(/"([^"\n]{2,80})"/g)].map((m) => m[1]);
   const unique = [...new Set(quotes)].filter(
     (t) =>
-      !["text", "x", "y", "w", "h", "detections", "region", "confidence"].includes(
-        t,
-      ),
+      ![
+        "text",
+        "x",
+        "y",
+        "w",
+        "h",
+        "detections",
+        "region",
+        "confidence",
+      ].includes(t),
   );
   if (unique.length >= 1) {
     return unique.slice(0, 24).map((text, i) => ({

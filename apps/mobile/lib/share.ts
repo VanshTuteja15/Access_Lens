@@ -21,7 +21,9 @@ export async function shareText(
 ): Promise<ShareOutcome> {
   if (Platform.OS === "web") {
     const nav =
-      typeof navigator !== "undefined" ? (navigator as WebNavigator) : undefined;
+      typeof navigator !== "undefined"
+        ? (navigator as WebNavigator)
+        : undefined;
 
     if (nav?.share) {
       try {
@@ -29,7 +31,8 @@ export async function shareText(
         return "shared";
       } catch (err) {
         // The user cancelling the sheet rejects with AbortError — not a failure.
-        if (err instanceof Error && err.name === "AbortError") return "dismissed";
+        if (err instanceof Error && err.name === "AbortError")
+          return "dismissed";
       }
     }
     return (await copyToClipboard(text)) ? "copied" : "failed";

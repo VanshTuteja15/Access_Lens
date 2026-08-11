@@ -75,24 +75,38 @@ function HistoryRow({
             />
           ) : (
             <View className="h-14 w-14 items-center justify-center rounded-lg bg-surface-mint">
-              <Ionicons name="image-outline" size={22} color={colors.brandMid} />
+              <Ionicons
+                name="image-outline"
+                size={22}
+                color={colors.brandMid}
+              />
             </View>
           )}
 
           <View className="flex-1">
-            <Text className="text-[16px] font-semibold text-ink" numberOfLines={1}>
+            <Text
+              className="text-[16px] font-semibold text-ink"
+              numberOfLines={1}
+            >
               {record.title}
             </Text>
             <Text
               className="mt-1 text-[13px]"
-              style={{ color: hasIssues ? colors.inkMuted : colors.severityLow }}
+              style={{
+                color: hasIssues ? colors.inkMuted : colors.severityLow,
+              }}
             >
-              {issueCountLabel(record.issueCount)} · {relativeTime(record.createdAt)}
+              {issueCountLabel(record.issueCount)} ·{" "}
+              {relativeTime(record.createdAt)}
             </Text>
           </View>
 
           {!selecting && (
-            <Ionicons name="chevron-forward" size={20} color={colors.inkFaint} />
+            <Ionicons
+              name="chevron-forward"
+              size={20}
+              color={colors.inkFaint}
+            />
           )}
         </View>
       </Card>
@@ -239,7 +253,11 @@ export default function HistoryScreen() {
               hitSlop={8}
               className="p-1"
             >
-              <Ionicons name="ellipsis-vertical" size={20} color={colors.brand} />
+              <Ionicons
+                name="ellipsis-vertical"
+                size={20}
+                color={colors.brand}
+              />
             </Pressable>
           </>
         )}

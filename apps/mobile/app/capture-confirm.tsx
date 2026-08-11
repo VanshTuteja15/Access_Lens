@@ -40,7 +40,11 @@ export default function CaptureConfirmScreen() {
             })
           }
         />
-        <Button title="Retake" variant="secondary" onPress={() => router.replace("/")} />
+        <Button
+          title="Retake"
+          variant="secondary"
+          onPress={() => router.replace("/")}
+        />
       </View>
     </SafeAreaView>
   );

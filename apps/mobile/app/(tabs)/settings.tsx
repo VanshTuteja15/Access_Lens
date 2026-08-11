@@ -63,9 +63,10 @@ function ContrastStandardRow({
 export default function SettingsScreen() {
   const { user, signOut, resetPassword } = useAuth();
   const { settings, update } = useSettings();
-  const [resetStatus, setResetStatus] = useState<{ type: "success" | "error"; message: string } | null>(
-    null,
-  );
+  const [resetStatus, setResetStatus] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
   const [resetting, setResetting] = useState(false);
 
   function confirmSignOut() {
@@ -83,11 +84,15 @@ export default function SettingsScreen() {
     setResetStatus(null);
     try {
       await resetPassword(user.email);
-      setResetStatus({ type: "success", message: `Reset email sent to ${user.email}.` });
+      setResetStatus({
+        type: "success",
+        message: `Reset email sent to ${user.email}.`,
+      });
     } catch (err) {
       setResetStatus({
         type: "error",
-        message: err instanceof Error ? err.message : "Couldn't send reset email.",
+        message:
+          err instanceof Error ? err.message : "Couldn't send reset email.",
       });
     } finally {
       setResetting(false);
@@ -95,7 +100,10 @@ export default function SettingsScreen() {
   }
 
   return (
-    <ScrollView className="flex-1 bg-surface-canvas" contentContainerClassName="px-5 pb-10 pt-5">
+    <ScrollView
+      className="flex-1 bg-surface-canvas"
+      contentContainerClassName="px-5 pb-10 pt-5"
+    >
       <SectionLabel title="Account" />
       <Card flush>
         <ReadOnlyRow label="Email Address" value={user?.email ?? ""} />

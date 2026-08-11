@@ -1,9 +1,13 @@
 {
-  "name": "accesslens",
+  "name": "designlens",
   "private": true,
   "scripts": {
     "api": "npm run dev --prefix apps/api",
     "mobile": "npm run start --prefix apps/mobile",
-    "web": "npm run web --prefix apps/mobile"
+    "web": "npm run web --prefix apps/mobile",
+    "test": "npm test --prefix apps/api && npm test --prefix apps/mobile",
+    "lint": "npm run lint --prefix apps/api && npm run lint --prefix apps/mobile",
+    "typecheck": "npm run typecheck --prefix apps/api && npm run typecheck --prefix apps/mobile",
+    "check": "npm run typecheck && npm run lint && npm test"
   }
 }

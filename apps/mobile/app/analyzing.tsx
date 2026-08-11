@@ -77,7 +77,16 @@ export default function AnalyzingScreen() {
       cancelled = true;
       clearInterval(tick);
     };
-  }, [uri, source, router, token, settings.contrastStandard, settings.saveToHistory, setCurrent, save]);
+  }, [
+    uri,
+    source,
+    router,
+    token,
+    settings.contrastStandard,
+    settings.saveToHistory,
+    setCurrent,
+    save,
+  ]);
 
   if (error) {
     return (
@@ -98,7 +107,11 @@ export default function AnalyzingScreen() {
               });
             }}
           />
-          <Button title="New scan" variant="secondary" onPress={() => router.replace("/")} />
+          <Button
+            title="New scan"
+            variant="secondary"
+            onPress={() => router.replace("/")}
+          />
         </View>
       </View>
     );
@@ -114,7 +127,11 @@ export default function AnalyzingScreen() {
         {STEPS[step]}
       </Text>
       <View className="mt-8 w-full max-w-sm">
-        <Button title="Cancel" variant="secondary" onPress={() => router.replace("/")} />
+        <Button
+          title="Cancel"
+          variant="secondary"
+          onPress={() => router.replace("/")}
+        />
       </View>
     </View>
   );

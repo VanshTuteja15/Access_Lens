@@ -146,7 +146,9 @@ export function ScansProvider({ children }: { children: ReactNode }) {
     ],
   );
 
-  return <ScansContext.Provider value={value}>{children}</ScansContext.Provider>;
+  return (
+    <ScansContext.Provider value={value}>{children}</ScansContext.Provider>
+  );
 }
 
 export function useScans(): ScansState {

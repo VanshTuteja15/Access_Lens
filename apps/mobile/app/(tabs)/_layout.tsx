@@ -13,10 +13,17 @@ function SettingsHeaderRight() {
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
-const TAB_ICON: Record<string, { active: IconName; inactive: IconName; label: string }> = {
+const TAB_ICON: Record<
+  string,
+  { active: IconName; inactive: IconName; label: string }
+> = {
   index: { active: "scan", inactive: "scan-outline", label: "Scan" },
   history: { active: "time", inactive: "time-outline", label: "History" },
-  settings: { active: "settings", inactive: "settings-outline", label: "Settings" },
+  settings: {
+    active: "settings",
+    inactive: "settings-outline",
+    label: "Settings",
+  },
 };
 
 function TabButton({
@@ -102,7 +109,10 @@ export default function TabsLayout() {
       <Tabs.Screen name="history" options={{ headerShown: false }} />
       <Tabs.Screen
         name="settings"
-        options={{ title: "Settings", headerRight: () => <SettingsHeaderRight /> }}
+        options={{
+          title: "Settings",
+          headerRight: () => <SettingsHeaderRight />,
+        }}
       />
     </Tabs>
   );

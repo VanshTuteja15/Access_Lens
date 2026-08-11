@@ -55,7 +55,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       if (raw) {
         try {
           // Merge over defaults so a new setting doesn't break an old install.
-          setSettings({ ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Settings) });
+          setSettings({
+            ...DEFAULT_SETTINGS,
+            ...(JSON.parse(raw) as Settings),
+          });
         } catch {
           // Ignore malformed prefs and keep defaults.
         }
@@ -81,12 +84,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>
+    <SettingsContext.Provider value={value}>
+      {children}
+    </SettingsContext.Provider>
   );
 }
 
 export function useSettings(): SettingsState {
   const ctx = useContext(SettingsContext);
-  if (!ctx) throw new Error("useSettings must be used inside <SettingsProvider>");
+  if (!ctx)
+    throw new Error("useSettings must be used inside <SettingsProvider>");
   return ctx;
 }

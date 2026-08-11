@@ -99,7 +99,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signUp = useCallback(
     async (email: string, password: string, displayName?: string) => {
       try {
-        const credential = await createUserWithEmailAndPassword(auth, email, password);
+        const credential = await createUserWithEmailAndPassword(
+          auth,
+          email,
+          password,
+        );
         if (displayName) {
           await updateProfile(credential.user, { displayName });
           // updateProfile mutates the user object locally but — unlike

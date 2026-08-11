@@ -66,18 +66,19 @@ function twoMeansColors(
     const mean = (g: [number, number, number][]) => {
       if (g.length === 0) return null;
       const sum = g.reduce(
-        (acc, p) => [acc[0] + p[0], acc[1] + p[1], acc[2] + p[2]] as [
-          number,
-          number,
-          number,
-        ],
+        (acc, p) =>
+          [acc[0] + p[0], acc[1] + p[1], acc[2] + p[2]] as [
+            number,
+            number,
+            number,
+          ],
         [0, 0, 0],
       );
-      return [
-        sum[0] / g.length,
-        sum[1] / g.length,
-        sum[2] / g.length,
-      ] as [number, number, number];
+      return [sum[0] / g.length, sum[1] / g.length, sum[2] / g.length] as [
+        number,
+        number,
+        number,
+      ];
     };
     c1 = mean(g1) ?? c1;
     c2 = mean(g2) ?? c2;

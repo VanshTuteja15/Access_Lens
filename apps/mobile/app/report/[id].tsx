@@ -84,7 +84,10 @@ export default function ReportScreen() {
             label: "Share report",
             icon: "share-social-outline",
             onPress: () =>
-              router.push({ pathname: "/share", params: { reportId: report.id } }),
+              router.push({
+                pathname: "/share",
+                params: { reportId: report.id },
+              }),
           },
           {
             label: "Delete scan",
@@ -95,7 +98,10 @@ export default function ReportScreen() {
         ]}
       />
 
-      <ScrollView contentContainerClassName="px-5 pb-4 pt-4" showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerClassName="px-5 pb-4 pt-4"
+        showsVerticalScrollIndicator={false}
+      >
         <Card>
           <View className="flex-row items-center gap-3">
             {/* Full capture while the scan is live; the Report's thumbnail
@@ -108,11 +114,18 @@ export default function ReportScreen() {
               />
             ) : (
               <View className="h-16 w-16 items-center justify-center rounded-lg bg-surface-mint">
-                <Ionicons name="image-outline" size={24} color={colors.brandMid} />
+                <Ionicons
+                  name="image-outline"
+                  size={24}
+                  color={colors.brandMid}
+                />
               </View>
             )}
             <View className="flex-1">
-              <Text className="text-[18px] font-bold text-ink" numberOfLines={2}>
+              <Text
+                className="text-[18px] font-bold text-ink"
+                numberOfLines={2}
+              >
                 {report.title}
               </Text>
               <Text className="mt-0.5 text-[13px] text-ink-muted">
@@ -124,11 +137,17 @@ export default function ReportScreen() {
                 }`}
               >
                 {hasIssues && (
-                  <Ionicons name="alert-circle" size={14} color={colors.flagFg} />
+                  <Ionicons
+                    name="alert-circle"
+                    size={14}
+                    color={colors.flagFg}
+                  />
                 )}
                 <Text
                   className="text-[13px] font-semibold"
-                  style={{ color: hasIssues ? colors.flagFg : colors.severityLow }}
+                  style={{
+                    color: hasIssues ? colors.flagFg : colors.severityLow,
+                  }}
                 >
                   {issueCountLabel(report.issues.length)}
                 </Text>
@@ -180,7 +199,8 @@ export default function ReportScreen() {
 
         {report.issues.length === 0 ? (
           <Text className="text-[15px] text-ink-muted">
-            No major issues detected. Results are guidance, not a full WCAG audit.
+            No major issues detected. Results are guidance, not a full WCAG
+            audit.
           </Text>
         ) : (
           <View className="gap-3">

@@ -4,7 +4,10 @@ import type {
   TextSizeSignal,
 } from "../types/report.js";
 
-function severityForRelativeHeight(relativeHeight: number, threshold: number): Severity {
+function severityForRelativeHeight(
+  relativeHeight: number,
+  threshold: number,
+): Severity {
   if (relativeHeight < threshold * 0.55) return "high";
   if (relativeHeight < threshold) return "medium";
   return "low";

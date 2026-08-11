@@ -25,7 +25,8 @@ app.get("/health", (_req, res) => {
     nvidiaConfigured: isNvidiaKeyConfigured(),
     llamaConfigured: key,
     authConfigured: isAuthConfigured(),
-    pipeline: "ocr-nim (nemotron/paddle) → llama fallback → local contrast/text-size",
+    pipeline:
+      "ocr-nim (nemotron/paddle) → llama fallback → local contrast/text-size",
     mode: key ? "live" : "demo",
   });
 });
@@ -51,14 +52,18 @@ app.post(
       }
 
       const mime = req.file.mimetype;
-      if (!["image/jpeg", "image/png", "image/webp", "image/jpg"].includes(mime)) {
+      if (
+        !["image/jpeg", "image/png", "image/webp", "image/jpg"].includes(mime)
+      ) {
         res.status(400).json({
           error: "Unsupported image type. Use PNG or JPG under 8 MB.",
         });
         return;
       }
 
-      const source = (req.body?.source === "camera" ? "camera" : "upload") as ScanSource;
+      const source = (
+        req.body?.source === "camera" ? "camera" : "upload"
+      ) as ScanSource;
       const contrastStandard = (
         req.body?.contrastStandard === "AAA" ? "AAA" : "AA"
       ) as ContrastStandard;

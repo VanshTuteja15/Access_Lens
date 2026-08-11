@@ -70,7 +70,9 @@ export const historyStore: HistoryStore = {
   },
 
   async list(userId) {
-    const snap = await getDocs(query(scanCollection(userId), orderBy("createdAt", "desc")));
+    const snap = await getDocs(
+      query(scanCollection(userId), orderBy("createdAt", "desc")),
+    );
     return snap.docs.map((d) => toRecord(d.id, d.data() as ScanDoc));
   },
 

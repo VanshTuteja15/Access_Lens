@@ -86,7 +86,8 @@ export default function IssueDetailScreen() {
   const canShowRegion = Boolean(localImageUri && issue.region);
 
   const previous = index > 0 ? report.issues[index - 1] : null;
-  const next = index < report.issues.length - 1 ? report.issues[index + 1] : null;
+  const next =
+    index < report.issues.length - 1 ? report.issues[index + 1] : null;
 
   function goToIssue(target: Issue) {
     setCopyStatus(null);

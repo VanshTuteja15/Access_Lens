@@ -1,27 +1,4 @@
-import sharp from "sharp";
 import { getNvidiaApiKey } from "../nvidiaKeys.js";
-
-/** Downscale + re-encode so requests stay well inside the model's limits. */
-export async function prepareImage(
-  buffer: Buffer,
-  maxEdge = Number(process.env.LLAMA_MAX_IMAGE_EDGE ?? 1024),
-): Promise<Buffer> {
-  return sharp(buffer)
-    .rotate()
-    .resize({
-      width: maxEdge,
-      height: maxEdge,
-      fit: "inside",
-      withoutEnlargement: true,
-    })
-    .jpeg({ quality: 75 })
-    .toBuffer();
-}
-
-export async function imageDataUrl(buffer: Buffer): Promise<string> {
-  const prepared = await prepareImage(buffer);
-  return `data:image/jpeg;base64,${prepared.toString("base64")}`;
-}
 
 export function isVisionConfigured(): boolean {
   return Boolean(getNvidiaApiKey());

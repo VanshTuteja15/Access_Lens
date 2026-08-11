@@ -98,14 +98,12 @@ function guessMime(uri: string): string {
 function fileNameFromUri(uri: string, mime: string): string {
   const raw = uri.split("/").pop()?.split("?")[0] ?? "scan";
   if (raw.includes(".")) return raw;
-  const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
+  const ext =
+    mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
   return `scan.${ext}`;
 }
 
-async function appendImageFile(
-  form: FormData,
-  uri: string,
-): Promise<void> {
+async function appendImageFile(form: FormData, uri: string): Promise<void> {
   const mime = guessMime(uri);
   const name = fileNameFromUri(uri, mime);
 

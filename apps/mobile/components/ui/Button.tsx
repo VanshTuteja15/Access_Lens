@@ -61,7 +61,9 @@ export function Button({
       className={`w-full min-h-[52px] flex-row items-center justify-center gap-2.5 rounded-xl px-5 ${
         CONTAINER[variant]
       } ${isDisabled ? "opacity-45" : ""}`}
-      style={({ pressed }) => ({ opacity: pressed && !isDisabled ? 0.85 : undefined })}
+      style={({ pressed }) => ({
+        opacity: pressed && !isDisabled ? 0.85 : undefined,
+      })}
       {...rest}
     >
       {loading ? (

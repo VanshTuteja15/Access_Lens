@@ -1,10 +1,10 @@
 {
   "expo": {
-    "name": "AccessLens",
-    "slug": "accesslens",
+    "name": "Design Lens",
+    "slug": "design-lens",
     "version": "0.1.0",
     "orientation": "portrait",
-    "scheme": "accesslens",
+    "scheme": "designlens",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "icon": "./assets/icon.png",
@@ -23,7 +23,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "AccessLens needs the camera to scan signs, menus, and screens for accessibility issues.",
+          "cameraPermission": "Design Lens needs the camera to scan signs, menus, and screens for accessibility issues.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -31,7 +31,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "AccessLens needs photo access so you can upload screenshots to analyze."
+          "photosPermission": "Design Lens needs photo access so you can upload screenshots to analyze."
         }
       ]
     ],

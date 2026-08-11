@@ -32,7 +32,7 @@ export function isAuthConfigured(): boolean {
 export function hasServiceAccount(): boolean {
   return Boolean(
     process.env.FIREBASE_CLIENT_EMAIL?.trim() &&
-      process.env.FIREBASE_PRIVATE_KEY?.trim(),
+    process.env.FIREBASE_PRIVATE_KEY?.trim(),
   );
 }
 
@@ -54,7 +54,10 @@ function getAdminAuth(): Auth {
         existing ??
         initializeApp(
           clientEmail && privateKey
-            ? { credential: cert({ projectId, clientEmail, privateKey }), projectId }
+            ? {
+                credential: cert({ projectId, clientEmail, privateKey }),
+                projectId,
+              }
             : { projectId },
         );
       adminAuth = getAuth(app);

@@ -1,10 +1,6 @@
 import sharp from "sharp";
 import { cacheReport } from "../cache.js";
-import type {
-  ContrastStandard,
-  Report,
-  ScanSource,
-} from "../types/report.js";
+import type { ContrastStandard, Report, ScanSource } from "../types/report.js";
 import { newScanId } from "../types/report.js";
 import { contrastScoreFromSignals, scoreContrast } from "./contrast.js";
 import { buildMeasuredIssues, explainIssues } from "./explainer.js";
@@ -12,7 +8,7 @@ import { extractTextRegions } from "./ocr.js";
 import { buildThumbnail } from "./thumbnail.js";
 import { deriveScanTitle } from "./title.js";
 import { readabilityScoreFromSignals, scoreTextSize } from "./textSize.js";
-import { imageDataUrl } from "./visionClient.js";
+import { imageDataUrl } from "./imagePrep.js";
 
 /** WCAG minimum contrast for normal-size text. */
 function thresholdFor(standard: ContrastStandard): number {

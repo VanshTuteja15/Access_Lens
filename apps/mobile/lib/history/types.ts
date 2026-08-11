@@ -19,7 +19,11 @@ export interface HistoryStore {
    * Persists a Report against a user. The source image is copied into app
    * storage first, because camera/gallery URIs are temporary.
    */
-  save(userId: string, report: Report, imageUri: string | null): Promise<ScanRecord>;
+  save(
+    userId: string,
+    report: Report,
+    imageUri: string | null,
+  ): Promise<ScanRecord>;
   list(userId: string): Promise<ScanRecord[]>;
   get(userId: string, scanId: string): Promise<ScanRecord | null>;
   remove(userId: string, scanId: string): Promise<void>;

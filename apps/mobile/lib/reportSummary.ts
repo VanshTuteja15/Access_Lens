@@ -1,4 +1,8 @@
-import { CATEGORY_META, formatScanTimestamp, issueCountLabel } from "./issueMeta";
+import {
+  CATEGORY_META,
+  formatScanTimestamp,
+  issueCountLabel,
+} from "./issueMeta";
 import type { Report } from "./types";
 
 /** Cap on issues listed in a shared summary before it's truncated. */
@@ -48,7 +52,9 @@ export function buildReportSummary(report: Report): string {
     const remaining = sorted.length - MAX_LISTED_ISSUES;
     if (remaining > 0) {
       lines.push("");
-      lines.push(`…and ${remaining} more ${remaining === 1 ? "issue" : "issues"}.`);
+      lines.push(
+        `…and ${remaining} more ${remaining === 1 ? "issue" : "issues"}.`,
+      );
     }
   }
 

@@ -56,7 +56,10 @@ export default function ShareScreen() {
   async function handleShare() {
     setBusy(true);
     try {
-      const outcome = await shareText(`Design Lens — ${report!.title}`, summary);
+      const outcome = await shareText(
+        `Design Lens — ${report!.title}`,
+        summary,
+      );
       if (outcome === "copied") {
         announce("Sharing isn’t supported here — summary copied instead");
       } else if (outcome === "failed") {
@@ -71,14 +74,22 @@ export default function ShareScreen() {
 
   async function handleCopy() {
     const ok = await copyToClipboard(summary);
-    announce(ok ? "Summary copied to clipboard" : "Couldn’t access the clipboard");
+    announce(
+      ok ? "Summary copied to clipboard" : "Couldn’t access the clipboard",
+    );
   }
 
   return (
-    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-surface-canvas">
+    <SafeAreaView
+      edges={["top", "bottom"]}
+      className="flex-1 bg-surface-canvas"
+    >
       <View className="flex-row items-center justify-between bg-surface-header px-3 py-3.5">
         <View className="h-6 w-6" />
-        <Text accessibilityRole="header" className="text-[18px] font-bold text-brand">
+        <Text
+          accessibilityRole="header"
+          className="text-[18px] font-bold text-brand"
+        >
           Share Report
         </Text>
         <Pressable
