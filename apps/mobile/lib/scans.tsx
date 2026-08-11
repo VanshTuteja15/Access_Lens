@@ -21,6 +21,8 @@ interface ScansState {
   loading: boolean;
   save(report: Report, imageUri: string | null): Promise<void>;
   remove(scanId: string): Promise<void>;
+  /** Deletes several Scans in one pass, for History's multi-select mode. */
+  removeMany(scanIds: string[]): Promise<void>;
   clearAll(): Promise<void>;
   refresh(): Promise<void>;
   /** Resolves a report id from the live session first, then from History. */
@@ -80,6 +82,18 @@ export function ScansProvider({ children }: { children: ReactNode }) {
     [userId],
   );
 
+  const removeMany = useCallback(
+    async (scanIds: string[]) => {
+      if (!userId || scanIds.length === 0) return;
+      // Delete in parallel, then update state once so the list doesn't
+      // re-render per row.
+      await Promise.all(scanIds.map((id) => historyStore.remove(userId, id)));
+      const gone = new Set(scanIds);
+      setRecords((prev) => prev.filter((r) => !gone.has(r.id)));
+    },
+    [userId],
+  );
+
   const clearAll = useCallback(async () => {
     if (!userId) return;
     await historyStore.clear(userId);
@@ -91,7 +105,10 @@ export function ScansProvider({ children }: { children: ReactNode }) {
       if (current?.report.id === scanId) return current;
       const record = records.find((r) => r.id === scanId);
       if (!record) return null;
-      return { report: record.report, localImageUri: record.imageUri ?? "" };
+      // Saved scans have no full-resolution image — only the Report's
+      // square-cropped thumbnail, which would misplace a region highlight.
+      // Screens fall back to `report.thumbnail` for plain display.
+      return { report: record.report, localImageUri: "" };
     },
     [current, records],
   );
@@ -109,12 +126,24 @@ export function ScansProvider({ children }: { children: ReactNode }) {
       loading,
       save,
       remove,
+      removeMany,
       clearAll,
       refresh,
       find,
       isSaved,
     }),
-    [current, records, loading, save, remove, clearAll, refresh, find, isSaved],
+    [
+      current,
+      records,
+      loading,
+      save,
+      remove,
+      removeMany,
+      clearAll,
+      refresh,
+      find,
+      isSaved,
+    ],
   );
 
   return <ScansContext.Provider value={value}>{children}</ScansContext.Provider>;

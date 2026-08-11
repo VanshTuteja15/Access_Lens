@@ -34,7 +34,11 @@ export interface Report {
   };
   wcagReference: string;
   contrastStandard: ContrastStandard;
+  /** Small JPEG data URL, safe to render after the local image is gone. */
+  thumbnail?: string;
   issues: Issue[];
+  /** Report built from sample data because the server has no NVIDIA key. */
+  demo?: boolean;
   partial?: boolean;
   partialReason?: string;
 }

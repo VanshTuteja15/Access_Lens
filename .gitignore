@@ -1,10 +1,21 @@
 node_modules/
 .expo/
 dist/
-.env
-apps/api/.env
-apps/mobile/.env
 *.log
 .DS_Store
 apps/mobile/.expo/
+
+# API's local SQLite scratch dir
 data/
+
+# ---------------------------------------------------------------------------
+# Secrets only.
+#
+# The `.env` files ARE committed on purpose — they hold non-secret
+# configuration (Firebase web config, model names, thresholds) so that a fresh
+# clone runs without any setup. See README → "Running from a fresh clone".
+#
+# Anything genuinely secret lives in `.env.local`, which is never committed.
+# ---------------------------------------------------------------------------
+.env.local
+*.serviceaccount.json

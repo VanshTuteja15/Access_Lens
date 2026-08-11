@@ -39,7 +39,14 @@ export interface Report {
   scores: ReportScores;
   wcagReference: string;
   contrastStandard: ContrastStandard;
+  /** Small JPEG data URL so History has something to show. */
+  thumbnail?: string;
   issues: Issue[];
+  /**
+   * True when no NVIDIA key was configured and the Report was produced from
+   * built-in sample text regions rather than a real analysis.
+   */
+  demo?: boolean;
   partial?: boolean;
   partialReason?: string;
 }

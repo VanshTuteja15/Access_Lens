@@ -1,0 +1,58 @@
+rules_version = '2';
+
+// ---------------------------------------------------------------------------
+// Design Lens — Firestore Security Rules
+//
+// The Firebase web config in apps/mobile/.env is public by design (Google
+// ships it inside every Firebase web app). These rules — not the secrecy of
+// that config — are what actually protect user data.
+//
+// Data model: users/{uid}/scans/{scanId}
+// Every Scan belongs to exactly one account and is readable only by that
+// account. There is no shared or public collection.
+//
+// Deploy with:  firebase deploy --only firestore:rules
+// ---------------------------------------------------------------------------
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // A Scan document must carry the owner's uid and a well-formed Report, so
+    // a compromised client can't write junk or claim another user's id.
+    function isValidScan(uid) {
+      let d = request.resource.data;
+      return d.userId == uid
+        && d.title is string
+        && d.title.size() > 0
+        && d.title.size() <= 200
+        && d.createdAt is string
+        && d.issueCount is int
+        && d.issueCount >= 0
+        && d.report is map;
+    }
+
+    match /users/{userId} {
+      // No profile documents are written today; the account itself lives in
+      // Firebase Auth. Deny outright rather than leaving the path open.
+      allow read, write: if false;
+
+      match /scans/{scanId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidScan(userId);
+      }
+    }
+
+    // Anything not matched above is denied.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

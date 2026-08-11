@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "./env.js";
 import cors from "cors";
 import express from "express";
 import multer from "multer";
@@ -84,8 +84,14 @@ app.listen(port, "0.0.0.0", () => {
   console.log(`Design Lens API listening on http://0.0.0.0:${port}`);
   if (!isAuthConfigured()) {
     console.warn(
-      "[Design Lens] FIREBASE_PROJECT_ID / FIREBASE_CLIENT_EMAIL / FIREBASE_PRIVATE_KEY are missing — sign-in and /analyze will return errors. " +
-        "Add them to apps/api/.env (see Project Settings → Service Accounts in Firebase).",
+      "[Design Lens] FIREBASE_PROJECT_ID is missing — sign-in and /analyze will return errors. " +
+        "It ships in the committed apps/api/.env; restore that file or copy the id from the Firebase console.",
     );
   }
+  console.log(
+    getNvidiaApiKey()
+      ? "[Design Lens] Live analysis enabled (NVIDIA key found in .env.local)."
+      : "[Design Lens] DEMO MODE — no NVIDIA key. Scans return sample findings so the " +
+          "app is fully explorable. Add NVIDIA_EXPLAINER_API_KEY to apps/api/.env.local for live analysis.",
+  );
 });

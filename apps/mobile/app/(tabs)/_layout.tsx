@@ -1,36 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import { Platform, Pressable, Text, View } from "react-native";
-import { confirmDestructive } from "../../lib/confirm";
-import { useScans } from "../../lib/scans";
 import { colors } from "../../lib/theme";
-
-function HistoryHeaderRight() {
-  const { records, clearAll } = useScans();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Clear all history"
-      disabled={records.length === 0}
-      onPress={() =>
-        confirmDestructive({
-          title: "Clear History",
-          message: "Delete every saved scan? This can’t be undone.",
-          confirmLabel: "Clear All",
-          onConfirm: () => void clearAll(),
-        })
-      }
-      hitSlop={8}
-      className="mr-4"
-    >
-      <Ionicons
-        name="ellipsis-vertical"
-        size={20}
-        color={records.length === 0 ? colors.lineStrong : colors.brand}
-      />
-    </Pressable>
-  );
-}
 
 function SettingsHeaderRight() {
   return (
@@ -127,10 +98,8 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ headerShown: false }} />
-      <Tabs.Screen
-        name="history"
-        options={{ title: "History", headerRight: () => <HistoryHeaderRight /> }}
-      />
+      {/* History renders its own header so it can swap into selection mode. */}
+      <Tabs.Screen name="history" options={{ headerShown: false }} />
       <Tabs.Screen
         name="settings"
         options={{ title: "Settings", headerRight: () => <SettingsHeaderRight /> }}

@@ -4,7 +4,6 @@ import type { OcrDetection, Region } from "../types/report.js";
 
 export interface TextExtractionResult {
   detections: OcrDetection[];
-  extraIssues: [];
   source: "ocr-nim" | "llama-vision" | "demo";
 }
 
@@ -49,22 +48,21 @@ export async function extractTextRegions(
 ): Promise<TextExtractionResult> {
   if (!isOcrKeyConfigured()) {
     console.warn(
-      "[AccessLens] No NVIDIA key — using demo text regions. Set NVIDIA_EXPLAINER_API_KEY.",
+      "[Design Lens] No NVIDIA key — using demo text regions. Set NVIDIA_EXPLAINER_API_KEY.",
     );
     return {
       detections: demoOcrDetections(),
-      extraIssues: [],
       source: "demo",
     };
   }
 
   const ocrError = await tryNemotronOcr(imageBuffer, mimeType, imageWidth, imageHeight);
   if (ocrError.detections.length > 0) {
-    return { ...ocrError, extraIssues: [], source: "ocr-nim" };
+    return { ...ocrError, source: "ocr-nim" };
   }
 
   console.warn(
-    `[AccessLens] OCR NIM empty/unavailable (${ocrError.note ?? "no detections"}) — trying Llama vision…`,
+    `[Design Lens] OCR NIM empty/unavailable (${ocrError.note ?? "no detections"}) — trying Llama vision…`,
   );
 
   const llama = await runLlamaTextExtraction(imageBuffer);
@@ -82,9 +80,9 @@ export async function extractTextRegions(
 export async function runLlamaScan(
   imageBuffer: Buffer,
   mimeType: string,
-): Promise<{ detections: OcrDetection[]; extraIssues: [] }> {
+): Promise<{ detections: OcrDetection[] }> {
   const r = await extractTextRegions(imageBuffer, mimeType, 1, 1);
-  return { detections: r.detections, extraIssues: [] };
+  return { detections: r.detections };
 }
 
 /** @deprecated */
@@ -121,7 +119,7 @@ async function tryNemotronOcr(
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 45_000);
-      console.log(`[AccessLens] OCR NIM → ${url}`);
+      console.log(`[Design Lens] OCR NIM → ${url}`);
       const response = await fetch(url, {
         method: "POST",
         signal: controller.signal,
@@ -153,12 +151,12 @@ async function tryNemotronOcr(
 
       const detections = parseOcrNimResponse(json, imageWidth, imageHeight);
       if (detections.length > 0) {
-        console.log(`[AccessLens] OCR NIM ok — ${detections.length} texts`);
+        console.log(`[Design Lens] OCR NIM ok — ${detections.length} texts`);
         return { detections };
       }
       notes.push(`${url} → 0 detections`);
       console.warn(
-        `[AccessLens] OCR response sample: ${bodyText.slice(0, 280).replace(/\s+/g, " ")}`,
+        `[Design Lens] OCR response sample: ${bodyText.slice(0, 280).replace(/\s+/g, " ")}`,
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -171,9 +169,9 @@ async function tryNemotronOcr(
 
 async function runLlamaTextExtraction(
   imageBuffer: Buffer,
-): Promise<{ detections: OcrDetection[]; extraIssues: [] }> {
+): Promise<{ detections: OcrDetection[] }> {
   const apiKey = getNvidiaApiKey();
-  if (!apiKey) return { detections: [], extraIssues: [] };
+  if (!apiKey) return { detections: [] };
 
   const chatUrl =
     process.env.NVIDIA_CHAT_URL ??
@@ -193,7 +191,7 @@ async function runLlamaTextExtraction(
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   console.log(
-    `[AccessLens] Llama text extract (${model}), jpeg=${prepared.length}B…`,
+    `[Design Lens] Llama text extract (${model}), jpeg=${prepared.length}B…`,
   );
 
   try {
@@ -240,13 +238,13 @@ async function runLlamaTextExtraction(
 
     if (detections.length === 0) {
       console.warn(
-        `[AccessLens] Llama raw (unparsed): ${content.slice(0, 400).replace(/\s+/g, " ")}`,
+        `[Design Lens] Llama raw (unparsed): ${content.slice(0, 400).replace(/\s+/g, " ")}`,
       );
     } else {
-      console.log(`[AccessLens] Llama text ok — ${detections.length} texts`);
+      console.log(`[Design Lens] Llama text ok — ${detections.length} texts`);
     }
 
-    return { detections, extraIssues: [] };
+    return { detections };
   } catch (err) {
     if (err instanceof Error && err.name === "AbortError") {
       throw new Error(

@@ -15,10 +15,11 @@ import type { HistoryStore, ScanRecord } from "./types";
 /**
  * Firestore document shape at users/{uid}/scans/{scanId}.
  *
- * No image is stored here: Firebase Storage requires the paid Blaze plan,
- * and this project stays on the free Spark plan. Every other field (title,
- * scores, issues — the full Report) still syncs across devices for free;
- * only the screenshot thumbnail doesn't survive past the originating device.
+ * The full-size image is never stored: Firebase Storage requires the paid
+ * Blaze plan, and this project stays on the free Spark plan. The Report does
+ * carry a small JPEG data URL (a few KB, well under Firestore's 1 MB document
+ * limit), so History thumbnails sync across devices for free. Only the
+ * original full-resolution capture is device-local and transient.
  */
 interface ScanDoc {
   userId: string;
@@ -43,7 +44,9 @@ function toRecord(id: string, data: ScanDoc): ScanRecord {
     title: data.title,
     createdAt: data.createdAt,
     issueCount: data.issueCount,
-    imageUri: null,
+    // The full-size image is never stored, but the Report carries a small
+    // JPEG data URL that survives the round trip through Firestore.
+    imageUri: data.report.thumbnail ?? null,
     report: data.report,
   };
 }

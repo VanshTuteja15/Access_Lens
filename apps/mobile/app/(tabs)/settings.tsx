@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { Card, SectionLabel } from "../../components/ui/Card";
 import { NavRow, ReadOnlyRow, SwitchRow } from "../../components/ui/SettingRow";
@@ -60,8 +61,12 @@ function ContrastStandardRow({
 }
 
 export default function SettingsScreen() {
-  const { user, signOut } = useAuth();
+  const { user, signOut, resetPassword } = useAuth();
   const { settings, update } = useSettings();
+  const [resetStatus, setResetStatus] = useState<{ type: "success" | "error"; message: string } | null>(
+    null,
+  );
+  const [resetting, setResetting] = useState(false);
 
   function confirmSignOut() {
     confirmDestructive({
@@ -72,11 +77,33 @@ export default function SettingsScreen() {
     });
   }
 
+  async function handleResetPassword() {
+    if (!user?.email || resetting) return;
+    setResetting(true);
+    setResetStatus(null);
+    try {
+      await resetPassword(user.email);
+      setResetStatus({ type: "success", message: `Reset email sent to ${user.email}.` });
+    } catch (err) {
+      setResetStatus({
+        type: "error",
+        message: err instanceof Error ? err.message : "Couldn't send reset email.",
+      });
+    } finally {
+      setResetting(false);
+    }
+  }
+
   return (
     <ScrollView className="flex-1 bg-surface-canvas" contentContainerClassName="px-5 pb-10 pt-5">
       <SectionLabel title="Account" />
       <Card flush>
         <ReadOnlyRow label="Email Address" value={user?.email ?? ""} />
+        <Divider />
+        <NavRow
+          label={resetting ? "Sending…" : "Reset Password"}
+          onPress={handleResetPassword}
+        />
         <Divider />
         <NavRow
           label="Sign Out"
@@ -86,6 +113,15 @@ export default function SettingsScreen() {
           last
         />
       </Card>
+      {resetStatus && (
+        <Text
+          className={`mt-2 px-1 text-[13px] ${
+            resetStatus.type === "success" ? "text-brand-mid" : "text-danger"
+          }`}
+        >
+          {resetStatus.message}
+        </Text>
+      )}
 
       <SectionLabel title="Scanning" />
       <Card flush>

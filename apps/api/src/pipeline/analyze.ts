@@ -1,6 +1,5 @@
 import sharp from "sharp";
 import { cacheReport } from "../cache.js";
-import { isNvidiaKeyConfigured } from "../nvidiaKeys.js";
 import type {
   ContrastStandard,
   Report,
@@ -8,10 +7,12 @@ import type {
 } from "../types/report.js";
 import { newScanId } from "../types/report.js";
 import { contrastScoreFromSignals, scoreContrast } from "./contrast.js";
-import { buildMeasuredIssues } from "./explainer.js";
+import { buildMeasuredIssues, explainIssues } from "./explainer.js";
 import { extractTextRegions } from "./ocr.js";
+import { buildThumbnail } from "./thumbnail.js";
 import { deriveScanTitle } from "./title.js";
 import { readabilityScoreFromSignals, scoreTextSize } from "./textSize.js";
+import { imageDataUrl } from "./visionClient.js";
 
 /** WCAG minimum contrast for normal-size text. */
 function thresholdFor(standard: ContrastStandard): number {
@@ -42,8 +43,8 @@ export async function analyzeImage(opts: {
     throw new Error("Could not read image dimensions.");
   }
 
-  // OCR (or Llama fallback) → text boxes; contrast/size stay local
-  const { detections, extraIssues, source: textSource } = await extractTextRegions(
+  // 1. Text regions — OCR NIM, falling back to vision, falling back to demo.
+  const { detections, source: textSource } = await extractTextRegions(
     opts.buffer,
     opts.mimeType,
     width,
@@ -53,6 +54,7 @@ export async function analyzeImage(opts: {
     `[Design Lens] text source=${textSource} detections=${detections.length}`,
   );
 
+  // 2. Local measurement. These numbers are authoritative and never model-derived.
   const contrastSignals = await scoreContrast(
     opts.buffer,
     detections,
@@ -67,14 +69,25 @@ export async function analyzeImage(opts: {
     detections,
     textSizeSignals,
   );
-
-  const issues = buildMeasuredIssues(
+  const measured = buildMeasuredIssues(
     contrastSignals,
     textSizeSignals,
-    extraIssues,
     contrastThreshold,
   );
 
+  // 3. Vision explainer — plain language, plus layout/alt-text issues that
+  //    measurement can't see. Degrades to `measured` on any failure.
+  const isDemo = textSource === "demo";
+  const explained = isDemo
+    ? { issues: measured, failureReason: undefined }
+    : await explainIssues({
+        dataUrl: await imageDataUrl(opts.buffer),
+        measured,
+        contrastStandard,
+        ocrText: detections.map((d) => d.text),
+      });
+
+  const thumbnail = await buildThumbnail(opts.buffer);
   const overall = Math.round(contrastScore * 0.5 + readabilityScore * 0.5);
 
   const report: Report = {
@@ -89,25 +102,32 @@ export async function analyzeImage(opts: {
     },
     wcagReference: `${contrastStandard} (guidance)`,
     contrastStandard,
-    issues,
-    ...(!isNvidiaKeyConfigured()
+    issues: explained.issues,
+    ...(thumbnail ? { thumbnail } : {}),
+    // Demo mode is a first-class state, not a failure: every screen still
+    // works so the app can be reviewed without anyone signing up for a key.
+    ...(isDemo
       ? {
-          partial: true,
+          demo: true,
           partialReason:
-            "Demo mode (no NVIDIA API key). Set NVIDIA_EXPLAINER_API_KEY for live analysis.",
+            "These findings come from built-in sample data, not from your image. " +
+            "The server has no NVIDIA API key, so live analysis is switched off — " +
+            "everything else in the app works normally.",
         }
-      : textSource === "llama-vision"
-        ? {
-            partial: true,
-            partialReason:
-              "Used Llama vision for text boxes (OCR NIM unavailable). Contrast scores are approximate.",
-          }
-        : {}),
+      : explained.failureReason
+        ? { partial: true, partialReason: explained.failureReason }
+        : textSource === "llama-vision"
+          ? {
+              partial: true,
+              partialReason:
+                "Used vision text extraction (OCR NIM unavailable). Contrast scores are approximate.",
+            }
+          : {}),
   };
 
   cacheReport(report);
   console.log(
-    `[Design Lens] /analyze done in ${Date.now() - started}ms — ${issues.length} issues, overall=${overall}`,
+    `[Design Lens] /analyze done in ${Date.now() - started}ms — ${report.issues.length} issues, overall=${overall}`,
   );
   return report;
 }

@@ -1,6 +1,7 @@
 import {
   createUserWithEmailAndPassword,
   onIdTokenChanged,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
   updateProfile,
@@ -26,6 +27,7 @@ interface AuthState {
   signIn(email: string, password: string): Promise<void>;
   signUp(email: string, password: string, displayName?: string): Promise<void>;
   signOut(): Promise<void>;
+  resetPassword(email: string): Promise<void>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -50,6 +52,7 @@ function friendlyError(err: unknown, fallback: string): Error {
     "invalid-email": "Enter a valid email address.",
     "weak-password": "Password must be at least 8 characters.",
     "too-many-requests": "Too many attempts. Try again in a moment.",
+    "user-not-found": "No account found with that email.",
   };
   return new Error(messages[match[1]] ?? message);
 }
@@ -117,9 +120,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await firebaseSignOut(auth);
   }, []);
 
+  const resetPassword = useCallback(async (email: string) => {
+    try {
+      await sendPasswordResetEmail(auth, email);
+    } catch (err) {
+      throw friendlyError(err, "Couldn't send reset email");
+    }
+  }, []);
+
   const value = useMemo<AuthState>(
-    () => ({ loading, user, token, signIn, signUp, signOut }),
-    [loading, user, token, signIn, signUp, signOut],
+    () => ({ loading, user, token, signIn, signUp, signOut, resetPassword }),
+    [loading, user, token, signIn, signUp, signOut, resetPassword],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

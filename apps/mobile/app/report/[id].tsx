@@ -1,7 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { ActionMenu } from "../../components/ui/ActionMenu";
 import { Button } from "../../components/ui/Button";
 import { Card, SectionLabel } from "../../components/ui/Card";
 import { IssueCard } from "../../components/IssueCard";
@@ -14,6 +16,7 @@ export default function ReportScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { find, save, remove, isSaved } = useScans();
+  const [menuOpen, setMenuOpen] = useState(false);
   const session = id ? find(id) : null;
 
   if (!session) {
@@ -63,7 +66,8 @@ export default function ReportScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Scan options"
-          onPress={confirmDelete}
+          accessibilityHint="Share or delete this scan"
+          onPress={() => setMenuOpen(true)}
           hitSlop={8}
           className="p-1"
         >
@@ -71,12 +75,34 @@ export default function ReportScreen() {
         </Pressable>
       </View>
 
+      <ActionMenu
+        visible={menuOpen}
+        title="Scan options"
+        onClose={() => setMenuOpen(false)}
+        actions={[
+          {
+            label: "Share report",
+            icon: "share-social-outline",
+            onPress: () =>
+              router.push({ pathname: "/share", params: { reportId: report.id } }),
+          },
+          {
+            label: "Delete scan",
+            icon: "trash-outline",
+            destructive: true,
+            onPress: confirmDelete,
+          },
+        ]}
+      />
+
       <ScrollView contentContainerClassName="px-5 pb-4 pt-4" showsVerticalScrollIndicator={false}>
         <Card>
           <View className="flex-row items-center gap-3">
-            {localImageUri ? (
+            {/* Full capture while the scan is live; the Report's thumbnail
+                once it's been reloaded from History. */}
+            {localImageUri || report.thumbnail ? (
               <Image
-                source={{ uri: localImageUri }}
+                source={{ uri: localImageUri || report.thumbnail }}
                 accessibilityLabel=""
                 className="h-16 w-16 rounded-lg bg-surface-mint"
               />
@@ -111,8 +137,35 @@ export default function ReportScreen() {
           </View>
         </Card>
 
-        {report.partial && (
-          <View className="mt-4 rounded-xl border border-severity-medium/40 bg-surface-card p-3">
+        {report.demo && (
+          <View
+            accessibilityRole="alert"
+            className="mt-4 flex-row items-start gap-2.5 rounded-xl border border-flag-fg/30 bg-flag-bg p-3.5"
+          >
+            <Ionicons
+              name="flask-outline"
+              size={18}
+              color={colors.flagFg}
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+            />
+            <View className="flex-1">
+              <Text className="text-[14px] font-bold text-flag-fg">
+                Demo data
+              </Text>
+              <Text className="mt-1 text-[14px] leading-[20px] text-ink-muted">
+                {report.partialReason ??
+                  "These findings come from built-in sample data, not from your image."}
+              </Text>
+            </View>
+          </View>
+        )}
+
+        {report.partial && !report.demo && (
+          <View
+            accessibilityRole="alert"
+            className="mt-4 rounded-xl border border-severity-medium/40 bg-surface-card p-3"
+          >
             <Text className="text-[14px] font-semibold text-severity-medium">
               Partial report
             </Text>
@@ -132,7 +185,16 @@ export default function ReportScreen() {
         ) : (
           <View className="gap-3">
             {report.issues.map((issue) => (
-              <IssueCard key={issue.id} issue={issue} />
+              <IssueCard
+                key={issue.id}
+                issue={issue}
+                onPress={() =>
+                  router.push({
+                    pathname: "/issue/[id]",
+                    params: { id: issue.id, reportId: report.id },
+                  })
+                }
+              />
             ))}
           </View>
         )}

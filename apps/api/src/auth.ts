@@ -14,11 +14,24 @@ export interface AuthedRequest extends Request {
 
 let adminAuth: Auth | null | undefined;
 
-/** Auth is optional in demo/dev so the API still runs without Firebase configured. */
+/**
+ * Verifying an ID token only needs the project id.
+ *
+ * `verifyIdToken` checks the token's signature against Google's *public*
+ * certificates and matches its `aud`/`iss` claims to the project — none of
+ * which requires a service account. Admin credentials are only needed for
+ * privileged operations (minting tokens, reading Firestore as admin), which
+ * this API never performs. That means the public `FIREBASE_PROJECT_ID` from
+ * the committed `.env` is enough for a fresh clone to authenticate.
+ */
 export function isAuthConfigured(): boolean {
+  return Boolean(process.env.FIREBASE_PROJECT_ID?.trim());
+}
+
+/** True when a service account is also present, unlocking privileged calls. */
+export function hasServiceAccount(): boolean {
   return Boolean(
-    process.env.FIREBASE_PROJECT_ID?.trim() &&
-      process.env.FIREBASE_CLIENT_EMAIL?.trim() &&
+    process.env.FIREBASE_CLIENT_EMAIL?.trim() &&
       process.env.FIREBASE_PRIVATE_KEY?.trim(),
   );
 }
@@ -27,24 +40,30 @@ function getAdminAuth(): Auth {
   if (adminAuth === undefined) {
     const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
     const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
+    // .env files store the PEM on one line with literal "\n" escapes.
     const privateKey = process.env.FIREBASE_PRIVATE_KEY?.trim().replace(
       /\\n/g,
       "\n",
     );
 
-    if (projectId && clientEmail && privateKey) {
-      const app = getApps()[0] ?? initializeApp({
-        credential: cert({ projectId, clientEmail, privateKey }),
-      });
-      adminAuth = getAuth(app);
-    } else {
+    if (!projectId) {
       adminAuth = null;
+    } else {
+      const existing = getApps()[0];
+      const app =
+        existing ??
+        initializeApp(
+          clientEmail && privateKey
+            ? { credential: cert({ projectId, clientEmail, privateKey }), projectId }
+            : { projectId },
+        );
+      adminAuth = getAuth(app);
     }
   }
   if (!adminAuth) {
     throw new Error(
-      "Firebase is not configured. Add FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL and " +
-        "FIREBASE_PRIVATE_KEY to apps/api/.env — see Project Settings → Service Accounts in the Firebase console.",
+      "FIREBASE_PROJECT_ID is not set. It lives in the committed apps/api/.env — " +
+        "restore it, or copy the project id from the Firebase console.",
     );
   }
   return adminAuth;
@@ -76,7 +95,7 @@ export async function requireAuth(
   if (!isAuthConfigured()) {
     res.status(500).json({
       error:
-        "Server auth is not configured. Set FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL and FIREBASE_PRIVATE_KEY in apps/api/.env and restart the API.",
+        "Server auth is not configured. Set FIREBASE_PROJECT_ID in apps/api/.env and restart the API.",
     });
     return;
   }

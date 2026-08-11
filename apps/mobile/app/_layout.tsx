@@ -53,6 +53,11 @@ function RootNavigator() {
           }}
         />
         <Stack.Screen name="report/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="issue/[id]" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="share"
+          options={{ headerShown: false, presentation: "modal" }}
+        />
       </Stack.Protected>
       <Stack.Protected guard={!user}>
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />

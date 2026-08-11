@@ -1,12 +1,12 @@
-# AccessLens
+# Design Lens
 
 Cross-platform AI accessibility inspector for non-experts. Users capture or upload visual content and receive plain-language accessibility issues with actionable fixes.
 
 ## Language
 
-**AccessLens**:
+**Design Lens**:
 The product — an accessibility inspector that analyzes images of real-world materials or UI screenshots.
-_Avoid_: Auditor, scanner app (as the product name)
+_Avoid_: AccessLens (former name), Auditor, scanner app (as the product name)
 
 **Scan**:
 One analysis session produced from a single captured or uploaded image, ending in a Report.
