@@ -71,10 +71,16 @@ export default function ScanScreen() {
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-surface-canvas">
       <ScrollView contentContainerClassName="px-5 pb-8" showsVerticalScrollIndicator={false}>
-        <View className="mt-3 flex-row items-center gap-2">
-          <Ionicons name="eye-outline" size={26} color={colors.brand} />
-          <Text className="text-[26px] font-bold text-brand">Access Lens</Text>
-        </View>
+        <View className="mt-3">
+          <View className="flex-row items-center gap-2">
+            <Ionicons name="eye-outline" size={26} color={colors.brand} />
+             <Text className="text-[26px] font-bold text-brand">Access Lens</Text>
+          </View>
+
+             <Text className="mt-2 text-[14px] leading-5 text-ink-muted">
+                  Scan designs and images for accessibility issues in seconds.
+             </Text>
+          </View>
 
         <View className="mt-5">
           {canUseCamera ? (
@@ -123,6 +129,14 @@ export default function ScanScreen() {
             icon="images-outline"
             onPress={() => void pickFromGallery()}
           />
+        </View>
+
+        <View className="mt-4 flex-row items-start gap-3 rounded-2xl border border-brand-tint bg-white px-4 py-3">
+            <Ionicons name="bulb-outline" size={20} color={colors.brand} />
+
+              <Text className="flex-1 text-[13px] leading-5 text-ink-muted">
+                       Tip: Good lighting and filling the frame improve scan results.
+             </Text>
         </View>
 
         <View className="flex-row items-center justify-between">
